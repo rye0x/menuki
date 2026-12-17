@@ -1,23 +1,34 @@
 import ServiceManagement
 import SwiftUI
 
+enum SettingsTab: String {
+    case accounts, general
+}
+
+let SETTINGS_TAB_KEY = "settingsTab"
+let SETUP_GUIDE_URL = URL(string: "https://github.com/rye0x/tokki#setup")!
+
 struct SettingsView: View {
     @ObservedObject var accounts: AccountsStore
+    @AppStorage(SETTINGS_TAB_KEY) private var tab = SettingsTab.accounts
 
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             AccountsSettings(accounts: accounts)
                 .tabItem { Label("Accounts", systemImage: "person.2") }
+                .tag(SettingsTab.accounts)
             GeneralSettings()
                 .tabItem { Label("General", systemImage: "gearshape") }
+                .tag(SettingsTab.general)
         }
-        .frame(width: 560, height: 380)
+        .frame(width: 580, height: 420)
     }
 }
 
 struct AccountsSettings: View {
     @ObservedObject var accounts: AccountsStore
     @State private var selection: AccountConfig.ID?
+    @State private var folders: [ClaudeFolder] = []
 
     var body: some View {
         HStack(spacing: 0) {
@@ -25,7 +36,10 @@ struct AccountsSettings: View {
             Divider()
             detail.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .onAppear { selection = selection ?? accounts.accounts.first?.id }
+        .onAppear {
+            selection = selection ?? accounts.accounts.first?.id
+            folders = ClaudeFolder.detectAll()
+        }
     }
 
     private var sidebar: some View {
@@ -36,7 +50,8 @@ struct AccountsSettings: View {
                         AccountBadge(account: account, size: 20)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(account.name).lineLimit(1)
-                            Text(account.folderDisplayName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            Text("\(account.provider.tag) · \(account.folderDisplayName)")
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
                     .tag(account.id)
@@ -64,7 +79,7 @@ struct AccountsSettings: View {
 
     @ViewBuilder private var detail: some View {
         if let binding = binding(for: selection) {
-            AccountForm(account: binding)
+            AccountForm(account: binding, folders: $folders)
         } else {
             Text("Select or add an account").foregroundStyle(.secondary)
         }
@@ -83,7 +98,7 @@ struct AccountsSettings: View {
 
 struct AccountForm: View {
     @Binding var account: AccountConfig
-
+    @Binding var folders: [ClaudeFolder]
     var body: some View {
         Form {
             Section {
@@ -99,26 +114,35 @@ struct AccountForm: View {
                 Picker("Service", selection: $account.provider) {
                     ForEach(Provider.allCases) { Text($0.displayName).tag($0) }
                 }
-                LabeledContent("Config folder") {
-                    HStack {
-                        TextField("Config folder", text: $account.configDir, prompt: Text("~/.claude (default)"))
-                            .labelsHidden()
-                        Button("Choose…", action: chooseFolder)
+                Picker("Login", selection: $account.configDir) {
+                    ForEach(folderChoices) { folder in
+                        Text("\(folder.displayPath)  —  \(folder.email ?? "not signed in")").tag(folder.configDir)
                     }
                 }
+                Button("Use Another Folder…", action: chooseFolder)
             } footer: {
-                Text("The folder set with CLAUDE_CONFIG_DIR for this account. Leave it empty for the default ~/.claude.")
-                    .font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 4) {
+                    Text("Each Claude Code login lives in its own config folder.")
+                    Link("How to add another account", destination: SETUP_GUIDE_URL)
+                }
+                .font(.caption).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// Detected folders, plus this account's folder if it was chosen by hand.
+    private var folderChoices: [ClaudeFolder] {
+        guard !folders.contains(where: { $0.configDir == account.configDir }) else { return folders }
+        return folders + [ClaudeFolder(configDir: account.configDir,
+                                       email: ClaudeFolder.signedInEmail(configDir: account.configDir))]
     }
 
     private var colorPicker: some View {
         HStack(spacing: 6) {
             ForEach(AccentColor.allCases) { accent in
                 Button { account.accent = accent } label: {
-                    Circle().fill(accent.color.gradient)
+                    Circle().fill(accent.color)
                         .frame(width: 16, height: 16)
                         .overlay(Circle().strokeBorder(.primary.opacity(account.accent == accent ? 0.8 : 0), lineWidth: 2).padding(-3))
                 }
@@ -136,17 +160,23 @@ struct AccountForm: View {
         panel.showsHiddenFiles = true
         panel.directoryURL = URL(fileURLWithPath: NSHomeDirectory())
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        account.configDir = (url.path as NSString).abbreviatingWithTildeInPath
+        let path = (url.path as NSString).abbreviatingWithTildeInPath
+        account.configDir = path == "~/.claude" ? "" : path
+        folders = ClaudeFolder.detectAll()
     }
 }
 
 struct GeneralSettings: View {
     @AppStorage("refreshMinutes") private var refreshMinutes = DEFAULT_REFRESH_MINUTES
+    @AppStorage(MENU_BAR_METRIC_KEY) private var menuBarMetric = MenuBarMetric.weekly
     @State private var launchesAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
     var body: some View {
         Form {
+            Picker("Menu bar shows", selection: $menuBarMetric) {
+                ForEach(MenuBarMetric.allCases) { Text($0.title).tag($0) }
+            }
             Picker("Refresh automatically", selection: $refreshMinutes) {
                 Text("Every 15 minutes").tag(15)
                 Text("Every 30 minutes").tag(30)
