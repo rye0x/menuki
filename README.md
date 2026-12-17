@@ -53,6 +53,16 @@ The goal: every AI subscription you pay for, organized in one menu bar app, acro
 
 ## Install
 
+### Download
+
+1. Get `Tokki.zip` from the [latest release](https://github.com/rye0x/tokki/releases/latest) and unzip it.
+2. Move `Tokki.app` to your Applications folder.
+3. The first time, **right-click Tokki → Open**, then click **Open**. Tokki isn't signed with an Apple developer certificate yet, so macOS asks once.
+
+Needs macOS 14 or later on an Apple Silicon Mac.
+
+### Build from source
+
 Needs macOS 14 or later and the Xcode Command Line Tools (`xcode-select --install`).
 
 ```sh
