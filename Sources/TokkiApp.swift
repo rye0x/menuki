@@ -5,6 +5,7 @@ import SwiftUI
 struct TokkiApp: App {
     @StateObject private var accounts: AccountsStore
     @StateObject private var usage: UsageStore
+    @AppStorage(MENU_BAR_METRIC_KEY) private var menuBarMetric = MenuBarMetric.weekly
 
     init() {
         let accounts = AccountsStore()
@@ -18,10 +19,8 @@ struct TokkiApp: App {
         MenuBarExtra {
             UsagePanel(store: usage, accounts: accounts)
         } label: {
-            Image(systemName: "gauge.with.dots.needle.67percent")
-            if !usage.menuTitle.isEmpty {
-                Text(usage.menuTitle).monospacedDigit()
-            }
+            let title = usage.menuTitle(showing: menuBarMetric)
+            Text(title.isEmpty ? "Tokki" : title).monospacedDigit()
         }
         .menuBarExtraStyle(.window)
 
