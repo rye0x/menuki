@@ -5,7 +5,10 @@ import SwiftUI
 struct TokkiApp: App {
     @StateObject private var accounts: AccountsStore
     @StateObject private var usage: UsageStore
+    @StateObject private var stats = StatsStore()
+    @StateObject private var appearance = MenuBarAppearance()
     @AppStorage(MENU_BAR_METRIC_KEY) private var menuBarMetric = MenuBarMetric.weekly
+    @AppStorage(MENU_BAR_STYLE_KEY) private var menuBarStyle = MenuBarStyle.compactStacked
 
     init() {
         let accounts = AccountsStore()
@@ -17,15 +20,14 @@ struct TokkiApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            UsagePanel(store: usage, accounts: accounts)
+            UsagePanel(store: usage, accounts: accounts, stats: stats)
         } label: {
-            let title = usage.menuTitle(showing: menuBarMetric)
-            Text(title.isEmpty ? "Tokki" : title).monospacedDigit()
+            MenuBarLabel(store: usage, appearance: appearance, style: menuBarStyle, metric: menuBarMetric)
         }
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView(accounts: accounts)
+            SettingsView(accounts: accounts, usage: usage)
         }
     }
 }
