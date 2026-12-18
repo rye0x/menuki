@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Your AI plan limits, right in your Mac's menu bar.</b><br>
-  See how much of Claude and ChatGPT you've used, across all your accounts, at a glance.
+  See how much of Claude or ChatGPT or any AI you've used, across all your accounts, at a glance.
 </p>
 
 <p align="center">
