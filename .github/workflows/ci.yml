@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Test and build
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show the toolchain
+        run: |
+          xcode-select -p
+          swiftc --version
+
+      - name: Run tests
+        run: ./scripts/test.sh
+
+      - name: Build the app
+        run: ./scripts/build.sh
+
+      - name: Package the DMG and zip
+        run: |
+          plutil -lint Resources/Info.plist
+          ./scripts/package.sh
+
+      - name: Verify the packages
+        run: ./scripts/verify-package.sh
+
+      - name: Keep the DMG for trying this build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tokki-${{ github.sha }}
+          path: build/Tokki.dmg
+          retention-days: 7
