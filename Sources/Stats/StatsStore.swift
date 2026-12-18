@@ -12,14 +12,15 @@ final class StatsStore: ObservableObject {
         .codex: HistoryReader(subfolders: CODEX_HISTORY_SUBFOLDERS, parse: parseCodexSession),
     ]
 
-    func load(_ accounts: [AccountConfig]) async {
+    /// `force` rereads history even when the last numbers are recent, for the Refresh buttons.
+    func load(_ accounts: [AccountConfig], force: Bool = false) async {
         await withTaskGroup(of: Void.self) { group in
-            for account in accounts { group.addTask { await self.load(account) } }
+            for account in accounts { group.addTask { await self.load(account, force: force) } }
         }
     }
 
-    func load(_ account: AccountConfig) async {
-        guard !loading.contains(account.id), isStale(stats[account.id]), let reader = readers[account.provider] else { return }
+    func load(_ account: AccountConfig, force: Bool = false) async {
+        guard !loading.contains(account.id), force || isStale(stats[account.id]), let reader = readers[account.provider] else { return }
         if Demo.isEnabled { stats[account.id] = Demo.stats(for: account); return }
         loading.insert(account.id)
         let days = recentDays()

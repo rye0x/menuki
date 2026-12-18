@@ -33,11 +33,13 @@ final class UsageStore: ObservableObject {
         }
     }
 
-    func refresh() async {
+    /// `force` refetches accounts checked under a minute ago or that just failed, for the Refresh buttons
+    /// after a login changes. A rate-limited account still waits out its backoff.
+    func refresh(force: Bool = false) async {
         guard !isRefreshing else { return }
         if Demo.isEnabled { return await pretendRefresh() }
         dropStaleStates()
-        let due = accounts.shownAccounts.filter { isDue(states[$0.id]) }
+        let due = accounts.shownAccounts.filter { isFetchDue(states[$0.id], force: force) }
         guard !due.isEmpty else { return }
         isRefreshing = true
         await withTaskGroup(of: (AccountConfig, FetchResult).self) { group in
@@ -62,17 +64,11 @@ final class UsageStore: ObservableObject {
         states = states.filter { id, state in logins[id] == state.loginID }
     }
 
-    private func isDue(_ state: AccountState?) -> Bool {
-        guard let state else { return true }
-        guard Date.now >= state.nextFetchAllowed else { return false }
-        guard let fetchedAt = state.fetchedAt else { return true }
-        return Date.now.timeIntervalSince(fetchedAt) >= MIN_FETCH_GAP
-    }
-
     private func apply(_ result: FetchResult, to account: AccountConfig) {
         var state = states[account.id] ?? AccountState(loginID: account.loginID)
         switch result {
         case .success(let plan, let windows):
+            Notifier.shared.post(usageAlerts(from: state.windows, to: windows, preferences: .load()), for: account)
             state = AccountState(loginID: account.loginID, plan: plan, windows: windows, fetchedAt: .now)
         case .rateLimited(let retryAfter):
             state.rateLimitStreak += 1
@@ -86,12 +82,22 @@ final class UsageStore: ObservableObject {
         states[account.id] = state
     }
 
-    var lastUpdated: Date? { states.values.compactMap(\.fetchedAt).min() }
-
     func menuTitle(showing metric: MenuBarMetric) -> String {
         accounts.shownAccounts.map { account in
             let value = states[account.id]?.percent(for: metric).map { "\(Int($0.rounded()))%" } ?? "–"
             return account.menuLabel.isEmpty ? value : "\(account.menuLabel)\u{2009}\(value)"
         }.joined(separator: " ")
     }
+}
+
+/// Whether an account should be fetched now. Rate-limit backoff always holds; otherwise a forced
+/// refresh fetches, and a normal one waits out failures and skips data younger than MIN_FETCH_GAP.
+func isFetchDue(_ state: AccountState?, force: Bool, now: Date = .now) -> Bool {
+    guard let state else { return true }
+    let isBackingOff = state.rateLimitStreak > 0 && now < state.nextFetchAllowed
+    guard !isBackingOff else { return false }
+    if force { return true }
+    guard now >= state.nextFetchAllowed else { return false }
+    guard let fetchedAt = state.fetchedAt else { return true }
+    return now.timeIntervalSince(fetchedAt) >= MIN_FETCH_GAP
 }

@@ -10,7 +10,7 @@ struct TermsPage: View {
                           detail: "Tokki is released under the MIT License. You can use, copy, change and share it. It is provided as is, without warranty of any kind.")
                 Divider()
                 InfoPoint(symbol: "person.badge.key", title: "Your accounts, your providers' terms",
-                          detail: "Tokki uses your own logins to read your own usage. You remain responsible for following the terms of each service you connect, such as Anthropic and OpenAI.")
+                          detail: "Tokki uses your own logins to read your own usage. You remain responsible for following the terms of each service you connect.")
                 Divider()
                 InfoPoint(symbol: "exclamationmark.triangle", title: "Numbers are best effort",
                           detail: "Limits come from usage services that aren't officially documented and may change or stop working. Costs are estimates at public API list prices, not what your plan charges.")

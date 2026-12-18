@@ -3,6 +3,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// Usage: MakeAnimation <frames-dir> <out.png or .gif> <width>. A .png output is an animated PNG.
+/// Make <width> twice the width the README shows it at, so it stays sharp on Retina displays.
 /// Plays a shot list over the captured frames, zooming the camera into the menu bar and the panel,
 /// and shows each shot inside a MacBook-style display (black bezel, notch) on a light backdrop.
 
@@ -12,8 +13,8 @@ struct Camera {
 
     static let SCREEN = CGSize(width: 2400, height: 1520)
     static let FULL = Camera(x: 0, y: 0, width: SCREEN.width)
-    /// Close on the Tokki item in the menu bar.
-    static let MENU_BAR = Camera(x: 1150, y: 0, width: 900)
+    /// Close on the Tokki item in the menu bar. No narrower than the output's screen area, so the zoom never upscales.
+    static let MENU_BAR = Camera(x: 950, y: 0, width: 1300)
     /// The panel and its stats popover.
     static let PANEL = Camera(x: 680, y: 0, width: 1720)
 
@@ -65,7 +66,8 @@ func framedInDevice(_ screen: CGImage, width: Int, showsNotch: Bool) -> CGImage 
     let w = Double(width)
     let margin = w * MARGIN_RATIO, bezel = w * BEZEL_RATIO, corner = w * CORNER_RATIO
     let screenW = w - 2 * (margin + bezel)
-    let screenH = screenW * Double(screen.height) / Double(screen.width)
+    // From the screen's aspect, not the crop's: a rounded crop can be a pixel off, and every frame must be the same size.
+    let screenH = screenW * Camera.SCREEN.height / Camera.SCREEN.width
     let height = Int(screenH + 2 * (margin + bezel))
     let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
@@ -109,15 +111,9 @@ func drawNotch(in context: CGContext, screen: CGRect) {
     context.addPath(path); context.setFillColor(BEZEL_COLOR); context.fillPath()
 }
 
-/// The camera's view of a frame, scaled back up to the full screen size.
+/// The camera's view of a frame. It is scaled once, straight into the device's screen, so it stays sharp.
 func shoot(_ frame: CGImage, _ camera: Camera) -> CGImage {
-    let crop = frame.cropping(to: camera.rect.integral)!
-    let size = Camera.SCREEN
-    let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
-                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    context.interpolationQuality = .high
-    context.draw(crop, in: CGRect(origin: .zero, size: size))
-    return context.makeImage()!
+    frame.cropping(to: camera.rect.integral)!
 }
 
 let args = CommandLine.arguments

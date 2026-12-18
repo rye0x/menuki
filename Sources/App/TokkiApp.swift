@@ -14,6 +14,7 @@ struct TokkiApp: App {
 
     init() {
         AppearanceMode.current.apply()
+        Notifier.shared.start()
         let accounts = AccountsStore()
         let usage = UsageStore(accounts: accounts)
         usage.startAutoRefresh()
@@ -30,7 +31,7 @@ struct TokkiApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView(accounts: accounts, usage: usage)
+            SettingsView(accounts: accounts, usage: usage, stats: stats)
         }
     }
 }

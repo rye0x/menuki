@@ -50,9 +50,9 @@ To release: bump the version in `Resources/Info.plist`, merge to `main`, then `g
 
 ## README demo and screenshots
 
-`scripts/showcase/make-showcase.sh` regenerates `docs/images/tokki-demo.png` (an animated PNG, full color, which GitHub plays like a GIF). It builds a scene from Tokki's real views in demo mode, the menu bar, the panel and the 7-day stats popover, over a waves wallpaper with a drawn pointer, then films it like a screen recording: the camera zooms into the menu bar, then the panel, inside a MacBook-style display. The shot list is at the top of `scripts/showcase/MakeAnimation.swift`. Nothing from your own screen or accounts is captured.
+`scripts/showcase/make-showcase.sh` regenerates `docs/images/tokki-demo.png` (an animated PNG, full color, which GitHub plays like a GIF) and the Settings stills `docs/images/settings-*.png`. It builds a scene from Tokki's real views in demo mode, the menu bar, the panel and the 7-day stats popover, over a waves wallpaper with a drawn pointer, then films it like a screen recording: the camera zooms into the menu bar, then the panel, inside a MacBook-style display. The shot list is at the top of `scripts/showcase/MakeAnimation.swift`. The demo is rendered 1440 pixels wide, twice the 720 the README shows, so it stays sharp on Retina displays; keep every camera at least as wide as that, or the zoom upscales and blurs. It records only its own windows with ScreenCaptureKit, so nothing else on your screen, and nothing from your accounts, ends up in a frame.
 
-Quit any running Tokki first, since its panel would sit above the scene. The script opens windows for about 15 seconds, so leave the Mac alone while it runs. Your terminal needs Screen Recording permission. Run it after UI changes that show up in the README.
+The script opens windows above everything else for about 20 seconds, so leave the Mac alone while it runs. Your terminal needs Screen Recording permission. Run it after UI changes that show up in the README.
 
 ## Project layout
 
@@ -61,6 +61,8 @@ Sources/
   App/            entry point and demo data
   Accounts/       account settings, providers, login folders, saved accounts
   Usage/          usage models and the refresh store
+  Notifications/  when to alert, the notification text, sounds and posting
+  Updates/        the daily check for a newer release on GitHub
   Providers/      one folder per service: login, usage request, local history format
   Stats/          7-day stats, pricing, and the history file reader
   MenuBar/        menu bar styles and drawing
@@ -81,7 +83,7 @@ scripts/          build.sh, test.sh, the toolchain helper they share, and showca
 2. Add `Sources/Providers/<Name>/` with a client that reads the tool's login and returns `UsageWindow`s, and a branch for it in `fetchUsage` in `Sources/Providers/ProviderClient.swift`.
 3. For 7-day stats, add a parser for the tool's local history and a `HistoryReader` for it in `Sources/Stats/StatsStore.swift`.
 4. Add tests in `Tests/` for the login, the usage response and the history format, including bad input.
-5. Update the Privacy page and README if Tokki contacts a new address or reads a new file.
+5. Update the Privacy page if Tokki reads a new file; it describes the services in general terms, so a new provider's address only needs to live in its `Sources/Providers/` folder.
 
 ## Toolchain notes
 

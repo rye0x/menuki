@@ -2,6 +2,8 @@ import SwiftUI
 
 struct AccountsPage: View {
     @ObservedObject var accounts: AccountsStore
+    @ObservedObject var usage: UsageStore
+    let stats: StatsStore
     @State private var expandedID: AccountConfig.ID?
     @State private var dropTargetID: AccountConfig.ID?
     @State private var folders: [LoginFolder] = []
@@ -9,8 +11,11 @@ struct AccountsPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             SettingsPageHeader(title: "Accounts", subtitle: "Each account reads one Claude Code or Codex login on this Mac.") {
-                Button { expandedID = accounts.addAccount() } label: { Label("Add Account", systemImage: "plus") }
-                    .controlSize(.small)
+                HStack(spacing: 8) {
+                    refreshButton
+                    Button { expandedID = accounts.addAccount() } label: { Label("Add Account", systemImage: "plus") }
+                }
+                .controlSize(.small)
             }
             if accounts.accounts.isEmpty {
                 SettingsCard { Text("No accounts yet. Add one to start tracking usage.").foregroundStyle(.secondary) }
@@ -32,6 +37,23 @@ struct AccountsPage: View {
             folders = detectAllLogins()
             expandedID = expandedID ?? accounts.accounts.first?.id
         }
+    }
+
+    /// After signing in or out in Claude Code or Codex: rereads every login folder and refetches usage,
+    /// so the change shows without quitting Tokki.
+    private var refreshButton: some View {
+        Button {
+            folders = detectAllLogins()
+            Task {
+                async let limits: Void = usage.refresh(force: true)
+                async let history: Void = stats.load(accounts.shownAccounts, force: true)
+                _ = await (limits, history)
+            }
+        } label: {
+            Label("Refresh", systemImage: "arrow.clockwise")
+        }
+        .disabled(usage.isRefreshing)
+        .help("Reread logins and usage after signing in to another account")
     }
 
     private var setupHint: some View {
