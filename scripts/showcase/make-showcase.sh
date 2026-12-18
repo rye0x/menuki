@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Regenerates the README demo (docs/images/tokki-demo.png, an animated PNG) and the Settings stills
+# Regenerates the README demo (docs/images/tokki-demo.png, an animated PNG)
 # from Tokki's real views in demo mode. Quit any running Tokki (its panel would sit above the scene).
 # It opens windows on screen for about 15 seconds:
 # don't touch the Mac while it runs. Needs Screen Recording permission for your terminal.
@@ -20,5 +20,5 @@ swiftc -sdk "$SDK" -swift-version 5 -parse-as-library -target "$TARGET" -D TESTI
 swiftc -sdk "$SDK" -O scripts/showcase/MakeAnimation.swift -o "$WORK/make-animation"
 # Run the binary directly (not with `open`) so it records under your terminal's Screen Recording permission.
 "$APP/Contents/MacOS/Showcase" "$WORK/frames" --demo
-"$WORK/make-animation" "$WORK/frames" docs/images/tokki-demo.png 960 docs/images
-echo "Updated docs/images/tokki-demo.png and the settings-*.png stills"
+"$WORK/make-animation" "$WORK/frames" docs/images/tokki-demo.png 840
+echo "Updated docs/images/tokki-demo.png"
