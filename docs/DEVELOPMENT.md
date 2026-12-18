@@ -50,7 +50,7 @@ To release: bump the version in `Resources/Info.plist`, merge to `main`, then `g
 
 ## README demo and screenshots
 
-`scripts/showcase/make-showcase.sh` regenerates `docs/images/tokki-demo.png` (an animated PNG, full color, which GitHub plays like a GIF) and the `settings-*.png` stills. It builds a scene from Tokki's real views in demo mode: the menu bar, the panel, the 7-day stats popover and Settings, over a waves wallpaper with a drawn pointer, framed in a MacBook-style display. Nothing from your own screen or accounts is captured.
+`scripts/showcase/make-showcase.sh` regenerates `docs/images/tokki-demo.png` (an animated PNG, full color, which GitHub plays like a GIF). It builds a scene from Tokki's real views in demo mode, the menu bar, the panel and the 7-day stats popover, over a waves wallpaper with a drawn pointer, then films it like a screen recording: the camera zooms into the menu bar, then the panel, inside a MacBook-style display. The shot list is at the top of `scripts/showcase/MakeAnimation.swift`. Nothing from your own screen or accounts is captured.
 
 Quit any running Tokki first, since its panel would sit above the scene. The script opens windows for about 15 seconds, so leave the Mac alone while it runs. Your terminal needs Screen Recording permission. Run it after UI changes that show up in the README.
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Builds README showcase frames from Tokki's real views in demo mode, over a clean wallpaper,
+/// Builds README demo frames from Tokki's real views in demo mode (menu bar, panel, stats popover), over a waves wallpaper,
 /// and saves each step as a PNG with screencapture. Run with --demo.
 let STAGE = NSRect(x: 100, y: 100, width: 1200, height: 760)   // bottom-left screen coordinates
 let BAR_HEIGHT: CGFloat = 30
@@ -128,24 +128,6 @@ struct Pointer: View {
         movePointer(itemX - 132 + 170, 216); await pause(0.4); capture("04-hover", out: out)
         NotificationCenter.default.post(name: Demo.SHOW_STATS, object: true)
         await pause(1.2); capture("05-stats", out: out)
-        NotificationCenter.default.post(name: Demo.SHOW_STATS, object: false)
-        await pause(0.5)
-        panel.orderOut(nil)
-
-        UserDefaults.standard.set(SettingsPage.appearance.rawValue, forKey: SETTINGS_PAGE_KEY)
-        let settings = NSWindow(contentRect: NSRect(x: STAGE.midX - SETTINGS_WIDTH / 2, y: STAGE.minY + 70, width: SETTINGS_WIDTH, height: SETTINGS_HEIGHT),
-                                styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        settings.title = "Settings"
-        settings.level = .floating
-        settings.contentView = NSHostingView(rootView: SettingsView(accounts: accounts, usage: usage))
-        settings.orderFrontRegardless()
-        let sidebarX = STAGE.width / 2 - SETTINGS_WIDTH / 2 + 80
-        let settingsTop = STAGE.height - 70 - SETTINGS_HEIGHT - 28
-        movePointer(sidebarX + 120, settingsTop + 28 + 158); await pause(1.2); capture("06-appearance", out: out)
-        UserDefaults.standard.set(SettingsPage.menuBar.rawValue, forKey: SETTINGS_PAGE_KEY)
-        movePointer(sidebarX + 110, settingsTop + 28 + 188); await pause(1.0); capture("07-menubar", out: out)
-        UserDefaults.standard.set(SettingsPage.accounts.rawValue, forKey: SETTINGS_PAGE_KEY)
-        movePointer(sidebarX + 110, settingsTop + 28 + 66); await pause(1.0); capture("08-accounts", out: out)
         print("frames saved")
     }
 }

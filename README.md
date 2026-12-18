@@ -15,10 +15,11 @@
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-black">
   <img alt="Free and open source" src="https://img.shields.io/badge/free-open%20source-9FC892">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-ADA8FF">
+  <a href="https://buymeacoffee.com/rye0x"><img alt="Buy me a coffee" src="https://img.shields.io/badge/buy%20me%20a%20coffee-F7C948?logo=buymeacoffee&logoColor=black"></a>
 </p>
 
 <p align="center">
-  <img src="docs/images/tokki-demo.png" width="720" alt="Clicking Tokki in the menu bar opens a panel with each account's limits; hovering an account's 7-day row shows its tokens, models and estimated cost; Settings shows themes, menu bar styles and accounts">
+  <img src="docs/images/tokki-demo.png" width="720" alt="Zooming into Tokki in the menu bar: clicking it opens a panel with each account's limits, and hovering an account's 7-day row shows its tokens, models and estimated cost">
 </p>
 
 ## What it does
@@ -80,24 +81,15 @@ Needs macOS 14 or later on an Apple Silicon Mac. On first launch Tokki adds ever
 
 Still stuck? [Open an issue](https://github.com/rye0x/tokki/issues).
 
-## Settings
-
-<table>
-  <tr>
-    <td><img src="docs/images/settings-accounts.png" alt="Accounts: drag to reorder, pick each account's service and login"></td>
-    <td><img src="docs/images/settings-appearance.png" alt="Appearance: dark, light or system, and six color themes"></td>
-    <td><img src="docs/images/settings-menubar.png" alt="Menu Bar: eleven styles with a light and dark preview"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Your accounts</sub></td>
-    <td align="center"><sub>Themes and dark mode</sub></td>
-    <td align="center"><sub>Menu bar styles</sub></td>
-  </tr>
-</table>
-
 ## Private by design
 
 Your logins and usage never leave your Mac. Tokki only talks to Anthropic and OpenAI to check your limits. No account, no tracking. [Read more](docs/PRIVACY.md).
+
+## Support Tokki
+
+Tokki is free and made in spare time. If it saves you from a surprise rate limit, you can buy me a coffee. Thank you!
+
+<a href="https://buymeacoffee.com/rye0x"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
 
 ## Free and open source
 
