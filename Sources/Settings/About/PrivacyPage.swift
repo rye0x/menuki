@@ -1,23 +1,29 @@
 import SwiftUI
 
 /// What Tokki reads, sends and keeps. Every statement here must stay true to the code:
-/// network calls live in Sources/Providers, and the only things saved are in UserDefaults.
+/// network calls live in Sources/Providers and Sources/Updates, and the only things saved are in UserDefaults.
 struct PrivacyPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             SettingsPageHeader(title: "Privacy", subtitle: "Local first. Your logins and usage stay on this Mac.")
             SettingsCard {
-                InfoPoint(symbol: "network", title: "Only your providers are contacted",
-                          detail: "To check your limits, Tokki sends requests to api.anthropic.com and chatgpt.com, with the login you already use there. There is no Tokki server, no account, no analytics, no tracking and no crash reporting.")
+                InfoPoint(symbol: "network", title: "Only the services you add are contacted",
+                          detail: "To check your limits, Tokki asks each AI service you add for your usage, with the login you already use there. There is no Tokki server, no account, no analytics, no tracking and no crash reporting.")
+                Divider()
+                InfoPoint(symbol: "arrow.down.circle", title: "Update checks",
+                          detail: "Once a day, Tokki asks GitHub for its latest version number. Nothing about you or your usage is sent. Turn it off in General.")
                 Divider()
                 InfoPoint(symbol: "key", title: "Logins stay where they are",
-                          detail: "Tokki reads Claude Code's login from your macOS Keychain and Codex's from its auth.json each time it checks usage. It never copies, stores or sends them anywhere else.")
+                          detail: "Tokki reads each tool's login where the tool keeps it, such as Claude Code's in your macOS Keychain or Codex's auth.json, each time it checks usage. It never copies, stores or sends them anywhere else.")
                 Divider()
                 InfoPoint(symbol: "internaldrive", title: "What Tokki saves, on this Mac only",
                           detail: "Your accounts' names, labels, colors and config folder paths, and your preferences. No passwords, tokens, emails or usage history are saved.")
                 Divider()
                 InfoPoint(symbol: "chart.bar", title: "Stats are read, never uploaded",
                           detail: "The 7-day stats come from your tools' own history files on this Mac. Tokki reads them in memory to add up tokens and cost; nothing leaves your Mac.")
+                Divider()
+                InfoPoint(symbol: "bell", title: "Notifications stay on this Mac",
+                          detail: "Usage alerts are local macOS notifications, worked out from the limits Tokki already checks. Nothing extra is sent anywhere.")
             }
             SectionLabel(text: "Remove everything")
             SettingsCard {

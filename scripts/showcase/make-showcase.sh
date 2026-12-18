@@ -1,7 +1,7 @@
 #!/bin/zsh
-# Regenerates the README demo (docs/images/tokki-demo.png, an animated PNG)
-# from Tokki's real views in demo mode. Quit any running Tokki (its panel would sit above the scene).
-# It opens windows on screen for about 15 seconds:
+# Regenerates the README demo (docs/images/tokki-demo.png, an animated PNG) and the Settings stills (docs/images/settings-*.png)
+# from Tokki's real views in demo mode. Only the showcase's own windows are recorded.
+# It opens windows on screen for about 20 seconds:
 # don't touch the Mac while it runs. Needs Screen Recording permission for your terminal.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -19,6 +19,7 @@ swiftc -sdk "$SDK" -swift-version 5 -parse-as-library -target "$TARGET" -D TESTI
   $(app_sources) scripts/showcase/Showcase.swift -o "$APP/Contents/MacOS/Showcase"
 swiftc -sdk "$SDK" -O scripts/showcase/MakeAnimation.swift -o "$WORK/make-animation"
 # Run the binary directly (not with `open`) so it records under your terminal's Screen Recording permission.
-"$APP/Contents/MacOS/Showcase" "$WORK/frames" --demo
-"$WORK/make-animation" "$WORK/frames" docs/images/tokki-demo.png 840
-echo "Updated docs/images/tokki-demo.png"
+"$APP/Contents/MacOS/Showcase" "$WORK/frames" docs/images --demo
+# The README shows the demo 720 points wide; 1440 pixels keeps it sharp on Retina displays.
+"$WORK/make-animation" "$WORK/frames" docs/images/tokki-demo.png 1440
+echo "Updated docs/images/tokki-demo.png and the settings-*.png stills"

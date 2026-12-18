@@ -29,15 +29,6 @@ struct MenuBarEntryTests {
         #expect(entries.map(\.showsLabel) == [true, false])
     }
 
-    @Test("Logo styles add the label only when two shown accounts share a service")
-    func logoLabels() {
-        let entries = MenuBarEntry.all(accounts: [
-            account("Personal", label: "P"), account("Work", label: "W"),
-            account("ChatGPT", label: "G", provider: .codex), account("Hidden", label: "H", provider: .codex, shown: false),
-        ], states: [:])
-        #expect(entries.map(\.showsLabelWithLogo) == [true, true, false])
-    }
-
     @Test("The entry nearest a limit wins; accounts without data never do")
     func nearestToLimit() throws {
         let a = account("A", label: "A"), b = account("B", label: "B"), c = account("C", label: "C")

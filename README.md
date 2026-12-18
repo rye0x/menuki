@@ -27,6 +27,8 @@
 - **See your limits at a glance.** Your session and weekly usage sit next to the clock, for every account.
 - **Know when they reset.** Click for every limit and the time it resets.
 - **See your week.** Hover an account for tokens, favorite model and an estimated cost.
+- **Stay up to date.** Tokki tells you when a new version is out, with a link to download it.
+- **Get a heads-up.** A notification when a limit nears its end, hits it, or resets. Pick the sound, or one per account.
 - **Make it yours.** Eleven menu bar styles, six color themes, dark or light.
 
 Works with **Claude Code** and **Codex (ChatGPT)** on macOS. More services, and native **Windows** and **Linux** versions, are on the [roadmap](docs/ROADMAP.md).
@@ -79,11 +81,34 @@ Needs macOS 14 or later on an Apple Silicon Mac. On first launch Tokki adds ever
 | Login expired | Open Claude Code, or run `codex`, for that account once. Tokki picks up the renewed login. |
 | Rate limited | The service limits how often usage can be checked. Tokki waits and tries again on its own. |
 
+Signed in to a different account, or added a login folder? Click **Refresh** in **Settings → Accounts**. Tokki rereads every login and checks usage again, no restart needed.
+
 Still stuck? [Open an issue](https://github.com/rye0x/tokki/issues).
+
+## Settings
+
+<table>
+  <tr>
+    <td><img src="docs/images/settings-accounts.png" alt="Accounts: drag to reorder, pick each account's service and login, and Refresh after signing in to another account"></td>
+    <td><img src="docs/images/settings-notifications.png" alt="Notifications: warn at 50, 75 or 90 percent, notify on resets, and a sound for every account or one per account"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Your accounts</sub></td>
+    <td align="center"><sub>Notifications and sounds</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/settings-appearance.png" alt="Appearance: dark, light or system, and six color themes"></td>
+    <td><img src="docs/images/settings-menubar.png" alt="Menu Bar: eleven styles with a light and dark preview"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Themes and dark mode</sub></td>
+    <td align="center"><sub>Menu bar styles</sub></td>
+  </tr>
+</table>
 
 ## Private by design
 
-Your logins and usage never leave your Mac. Tokki only talks to Anthropic and OpenAI to check your limits. No account, no tracking. [Read more](docs/PRIVACY.md).
+Your logins and usage never leave your Mac. Tokki only talks to the AI services you add, to check your limits, and to GitHub once a day to see if there's a new version (you can turn that off). No account, no tracking. [Read more](docs/PRIVACY.md).
 
 ## Support Tokki
 

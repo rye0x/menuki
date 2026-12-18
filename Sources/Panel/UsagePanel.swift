@@ -4,6 +4,7 @@ struct UsagePanel: View {
     @ObservedObject var store: UsageStore
     @ObservedObject var accounts: AccountsStore
     @ObservedObject var stats: StatsStore
+    @ObservedObject private var updates = UpdateChecker.shared
     @Environment(\.openSettings) private var openSettings
     /// Account colors come from the theme, so the panel is rebuilt when it changes.
     @AppStorage(THEME_KEY) private var theme = Theme.tokki
@@ -11,6 +12,7 @@ struct UsagePanel: View {
     var body: some View {
         VStack(spacing: 8) {
             header
+            if let release = updates.newerRelease { UpdateBanner(release: release) }
             if accounts.accounts.isEmpty {
                 VStack(spacing: 4) {
                     Text("No accounts yet.").foregroundStyle(.secondary)
@@ -52,15 +54,11 @@ struct UsagePanel: View {
                         .help("Sample data, not your real usage")
                 }
             }
-            if let updated = store.lastUpdated {
-                Text(updated.formatted(date: .omitted, time: .shortened))
-                    .font(.system(size: 10)).foregroundStyle(.tertiary).monospacedDigit()
-            }
             Spacer()
             if store.isRefreshing {
                 ProgressView().controlSize(.mini).frame(width: 12)
             } else {
-                iconButton("arrow.clockwise", label: "Refresh") { Task { await store.refresh() } }
+                iconButton("arrow.clockwise", label: "Refresh") { Task { await refreshAll(force: true) } }
             }
             iconButton("gearshape", label: "Settings") { open(.accounts) }
             iconButton("power", label: "Quit Tokki") { NSApp.terminate(nil) }
@@ -69,10 +67,11 @@ struct UsagePanel: View {
         .frame(height: 18)
     }
 
-    private func refreshAll() async {
-        async let limits: Void = store.refresh()
-        async let history: Void = stats.load(accounts.shownAccounts)
-        _ = await (limits, history)
+    private func refreshAll(force: Bool = false) async {
+        async let limits: Void = store.refresh(force: force)
+        async let history: Void = stats.load(accounts.shownAccounts, force: force)
+        async let update: Void = updates.checkIfDue()
+        _ = await (limits, history, update)
     }
 
     private func open(_ page: SettingsPage) {
@@ -89,5 +88,23 @@ struct UsagePanel: View {
         .foregroundStyle(.secondary)
         .help(label)
         .accessibilityLabel(label)
+    }
+}
+
+/// Shown at the top of the panel when GitHub has a newer Tokki.
+struct UpdateBanner: View {
+    let release: Release
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "arrow.down.circle.fill").foregroundStyle(themeAccent)
+            Text("Tokki \(release.version) is available").fontWeight(.medium)
+            Spacer(minLength: 4)
+            Link("Download", destination: release.pageURL).fontWeight(.semibold)
+        }
+        .font(.system(size: 11))
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .background(GLASS_CARD_FILL, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(GLASS_CARD_STROKE))
     }
 }

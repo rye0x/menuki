@@ -7,7 +7,7 @@ let SIDEBAR_WIDTH: CGFloat = 188
 let PAGE_PADDING: CGFloat = 24
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case accounts, general, appearance, menuBar, about, privacy, terms
+    case accounts, general, notifications, appearance, menuBar, about, privacy, terms
 
     var id: String { rawValue }
 
@@ -15,6 +15,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .accounts: return "Accounts"
         case .general: return "General"
+        case .notifications: return "Notifications"
         case .appearance: return "Appearance"
         case .menuBar: return "Menu Bar"
         case .about: return "About"
@@ -41,7 +42,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     var pages: [SettingsPage] {
         switch self {
         case .services: return [.accounts]
-        case .preferences: return [.general, .appearance, .menuBar]
+        case .preferences: return [.general, .notifications, .appearance, .menuBar]
         case .tokki: return [.about, .privacy, .terms]
         }
     }
@@ -50,6 +51,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 struct SettingsView: View {
     @ObservedObject var accounts: AccountsStore
     @ObservedObject var usage: UsageStore
+    let stats: StatsStore
     @AppStorage(SETTINGS_PAGE_KEY) private var page = SettingsPage.accounts
     /// Account colors come from the theme, so the pages are rebuilt when it changes.
     @AppStorage(THEME_KEY) private var theme = Theme.tokki
@@ -70,9 +72,10 @@ struct SettingsView: View {
 
     @ViewBuilder private var content: some View {
         switch page {
-        case .accounts: AccountsPage(accounts: accounts)
+        case .accounts: AccountsPage(accounts: accounts, usage: usage, stats: stats)
         case .menuBar: MenuBarPage(usage: usage)
         case .general: GeneralPage()
+        case .notifications: NotificationsPage(accounts: accounts)
         case .appearance: AppearancePage()
         case .about: AboutPage()
         case .privacy: PrivacyPage()

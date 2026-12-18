@@ -11,10 +11,12 @@ struct AccountConfig: Codable, Identifiable, Equatable {
     var accent: AccentColor
     /// Hidden accounts are left out of the menu bar and the panel, and aren't refreshed.
     var isShown = true
+    /// Nil plays the default notification sound from the Notifications page.
+    var notificationSound: String?
 
     /// `isShown` keeps the key it was first saved under, so existing settings carry over.
     enum CodingKeys: String, CodingKey {
-        case id, name, menuLabel, provider, configDir, accent
+        case id, name, menuLabel, provider, configDir, accent, notificationSound
         case isShown = "showsInMenuBar"
     }
 

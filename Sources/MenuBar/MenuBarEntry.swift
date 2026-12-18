@@ -6,8 +6,6 @@ struct MenuBarEntry: Identifiable {
     let state: AccountState?
     /// Text styles always lead with the label, so each number says whose it is.
     let showsLabel: Bool
-    /// Another shown account uses the same service, so its logo alone can't tell them apart.
-    let showsLabelWithLogo: Bool
 
     var id: AccountConfig.ID { account.id }
 
@@ -18,11 +16,7 @@ struct MenuBarEntry: Identifiable {
     static func all(accounts: [AccountConfig], states: [AccountConfig.ID: AccountState]) -> [MenuBarEntry] {
         let shown = accounts.filter(\.isShown)
         return shown.map { account in
-            let hasLabel = !account.menuLabel.isEmpty
-            let sameService = shown.filter { $0.provider == account.provider }.count
-            return MenuBarEntry(account: account, state: states[account.id],
-                                showsLabel: hasLabel,
-                                showsLabelWithLogo: hasLabel && sameService > 1)
+            MenuBarEntry(account: account, state: states[account.id], showsLabel: !account.menuLabel.isEmpty)
         }
     }
 

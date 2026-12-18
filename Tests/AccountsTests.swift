@@ -51,6 +51,21 @@ struct SavedAccountsTests {
         #expect(SavedAccounts.decode(text) == nil)
     }
 
+    @Test("Accounts saved before notification sounds use the default sound")
+    func noSoundSaved() throws {
+        let saved = try #require(SavedAccounts.decode(V0_1_0_ACCOUNTS))
+        #expect(saved.accounts.map(\.notificationSound) == [nil, nil])
+        #expect(try #require(saved.encoded()).contains("notificationSound") == false)
+    }
+
+    @Test("An account's own notification sound is saved and loaded")
+    func soundRoundTrip() throws {
+        let account = AccountConfig(name: "Work", menuLabel: "W", accent: .sage, notificationSound: "Submarine")
+        let text = try #require(SavedAccounts(accounts: [account]).encoded())
+        #expect(text.contains(#""notificationSound":"Submarine""#))
+        #expect(try #require(SavedAccounts.decode(text)).accounts == [account])
+    }
+
     @Test("An empty list stays empty")
     func emptyList() throws {
         let saved = try #require(SavedAccounts.decode("[]"))

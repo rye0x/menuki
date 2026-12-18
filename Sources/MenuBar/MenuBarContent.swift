@@ -139,11 +139,9 @@ struct MenuBarSegment: View {
         Text(entry.account.menuLabel).font(.system(size: MENU_BAR_LABEL_FONT_SIZE, weight: .semibold))
     }
 
+    /// Icon styles are the logo and the number only, never the label.
     private var logo: some View {
-        HStack(spacing: 2) {
-            BrandLogoView(logo: entry.account.provider.logo)
-            if entry.showsLabelWithLogo { labelText }
-        }
+        BrandLogoView(logo: entry.account.provider.logo)
     }
 
     @ViewBuilder private var resetText: some View {
