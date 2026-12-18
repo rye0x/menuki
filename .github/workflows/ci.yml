@@ -31,13 +31,17 @@ jobs:
       - name: Build the app
         run: ./scripts/build.sh
 
-      - name: Check the app bundle
+      - name: Package the DMG and zip
         run: |
-          set -euo pipefail
           plutil -lint Resources/Info.plist
-          test -x build/Tokki.app/Contents/MacOS/Tokki
-          test -f build/Tokki.app/Contents/Resources/AppIcon.icns
-          test -f build/Tokki.app/Contents/Resources/Logos/claude.svg
-          test -f build/Tokki.app/Contents/Resources/Logos/openai.svg
-          codesign --verify --deep build/Tokki.app
-          echo "Tokki $(plutil -extract CFBundleShortVersionString raw build/Tokki.app/Contents/Info.plist) built and verified"
+          ./scripts/package.sh
+
+      - name: Verify the packages
+        run: ./scripts/verify-package.sh
+
+      - name: Keep the DMG for trying this build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tokki-${{ github.sha }}
+          path: build/Tokki.dmg
+          retention-days: 7

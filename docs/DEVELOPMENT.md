@@ -40,7 +40,8 @@ Rules the suite follows:
 
 ## CI and releases
 
-- **`.github/workflows/ci.yml`** runs the tests, builds the app and checks the bundle on every pull request and every push to `main`.
+- **`.github/workflows/ci.yml`** runs on every pull request and every push to `main`: the tests, the build, the DMG and zip packaging, and `scripts/verify-package.sh`, which mounts the DMG and unpacks the zip to check the app inside (version, signature, icon, logos). The DMG is kept for 7 days as a download on the run's page, so a PR's build can be tried before merging.
+- GitHub Actions is free for public repositories, macOS runners included.
 - **`.github/workflows/release.yml`** runs when a `v*` tag is pushed. It checks the tag matches `CFBundleShortVersionString` in `Resources/Info.plist`, tests, builds, packages and opens a **draft** release with `Tokki.dmg` and `Tokki.zip`. Review the notes and publish it by hand.
 
 `./scripts/package.sh` makes the same two files locally from `build/Tokki.app`: a disk image that opens to Tokki next to an Applications shortcut, and a zip.
