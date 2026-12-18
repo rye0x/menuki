@@ -10,7 +10,7 @@ struct AccountsPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsPageHeader(title: "Accounts", subtitle: "Each account reads one Claude Code or Codex login on this Mac.") {
+            SettingsPageHeader(title: "Accounts", subtitle: "Each account reads one login on this Mac.") {
                 HStack(spacing: 8) {
                     refreshButton
                     Button { expandedID = accounts.addAccount() } label: { Label("Add Account", systemImage: "plus") }

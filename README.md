@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/icon.png" width="128" alt="Tokki bunny app icon"></p>
+<p align="center"><img src="docs/images/icon-no-outline.png" width="128" alt="Tokki bunny app icon"></p>
 
 <h1 align="center">Tokki</h1>
 
