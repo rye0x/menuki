@@ -10,4 +10,4 @@ The shapes are unchanged from their source; only the SVG size attributes were se
 
 All product names, logos, and trademarks belong to their respective owners. Their appearance in this application is for identification purposes only. This application is not affiliated with or endorsed by these providers.
 
-Tokki's own bunny icon (`Resources/AppIcon.icns`, `docs/images/icon.png`) is original and is not based on any provider's logo.
+Tokki's own bunny icon (`Resources/AppIcon.icns`, `docs/images/icon-no-outline.png`) is original and is not based on any provider's logo.
