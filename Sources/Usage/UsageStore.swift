@@ -37,7 +37,7 @@ final class UsageStore: ObservableObject {
         guard !isRefreshing else { return }
         if Demo.isEnabled { return await pretendRefresh() }
         dropStaleStates()
-        let due = accounts.accounts.filter { isDue(states[$0.id]) }
+        let due = accounts.shownAccounts.filter { isDue(states[$0.id]) }
         guard !due.isEmpty else { return }
         isRefreshing = true
         await withTaskGroup(of: (AccountConfig, FetchResult).self) { group in
@@ -89,7 +89,7 @@ final class UsageStore: ObservableObject {
     var lastUpdated: Date? { states.values.compactMap(\.fetchedAt).min() }
 
     func menuTitle(showing metric: MenuBarMetric) -> String {
-        accounts.accounts.filter(\.showsInMenuBar).map { account in
+        accounts.shownAccounts.map { account in
             let value = states[account.id]?.percent(for: metric).map { "\(Int($0.rounded()))%" } ?? "–"
             return account.menuLabel.isEmpty ? value : "\(account.menuLabel)\u{2009}\(value)"
         }.joined(separator: " ")

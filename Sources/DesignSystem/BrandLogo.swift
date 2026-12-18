@@ -16,26 +16,8 @@ enum BrandLogo: String, CaseIterable, Identifiable {
         }
     }
 
-    var owner: String {
-        switch self {
-        case .claude: return "Anthropic, PBC"
-        case .openai: return "OpenAI"
-        }
-    }
 
-    var sourceName: String {
-        switch self {
-        case .claude: return "Simple Icons"
-        case .openai: return "LobeHub Icons"
-        }
-    }
 
-    var sourceURL: URL {
-        switch self {
-        case .claude: return URL(string: "https://simpleicons.org/?q=claude")!
-        case .openai: return URL(string: "https://github.com/lobehub/lobe-icons")!
-        }
-    }
 
     /// The OpenAI mark is monochrome: black on light backgrounds, white on dark.
     var isMonochrome: Bool { self == .openai }

@@ -5,6 +5,8 @@ struct UsagePanel: View {
     @ObservedObject var accounts: AccountsStore
     @ObservedObject var stats: StatsStore
     @Environment(\.openSettings) private var openSettings
+    /// Account colors come from the theme, so the panel is rebuilt when it changes.
+    @AppStorage(THEME_KEY) private var theme = Theme.tokki
 
     var body: some View {
         VStack(spacing: 8) {
@@ -15,14 +17,21 @@ struct UsagePanel: View {
                     Link("Set up Tokki", destination: SETUP_GUIDE_URL)
                 }
                 .font(.system(size: 11)).padding(.vertical, 8)
+            } else if accounts.shownAccounts.isEmpty {
+                VStack(spacing: 4) {
+                    Text("All accounts are hidden.").foregroundStyle(.secondary)
+                    Button("Show Accounts in Settings") { open(.accounts) }.buttonStyle(.link)
+                }
+                .font(.system(size: 11)).padding(.vertical, 8)
             }
-            ForEach(accounts.accounts) { account in
+            ForEach(accounts.shownAccounts) { account in
                 AccountCard(account: account, state: store.states[account.id], stats: stats)
             }
         }
+        .id(theme)
         .padding(10)
         .frame(width: 264)
-        .background(VibrancyBackground().ignoresSafeArea())
+        .background(AdaptiveGlass(dark: .popover, light: .headerView).ignoresSafeArea())
         .task { await refreshAll() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             Task { await refreshAll() }
@@ -38,7 +47,7 @@ struct UsagePanel: View {
                     Text("Demo")
                         .font(.system(size: 9, weight: .bold))
                         .padding(.horizontal, 5).padding(.vertical, 1)
-                        .background(AccentColor.butter.color, in: Capsule())
+                        .background(themeAccent, in: Capsule())
                         .foregroundStyle(INK)
                         .help("Sample data, not your real usage")
                 }
@@ -62,7 +71,7 @@ struct UsagePanel: View {
 
     private func refreshAll() async {
         async let limits: Void = store.refresh()
-        async let history: Void = stats.load(accounts.accounts)
+        async let history: Void = stats.load(accounts.shownAccounts)
         _ = await (limits, history)
     }
 

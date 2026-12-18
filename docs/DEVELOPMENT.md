@@ -1,0 +1,90 @@
+# Developing Tokki
+
+Everything you need to build, test and change Tokki. For using it, see the [README](../README.md).
+
+## Requirements
+
+- macOS 14 or later on an Apple Silicon Mac
+- The Xcode Command Line Tools (`xcode-select --install`). A full Xcode also works.
+
+No SwiftPM and no third-party dependencies: the scripts call `swiftc` directly.
+
+## Build and run
+
+```sh
+git clone https://github.com/rye0x/tokki.git
+cd tokki
+./scripts/build.sh                      # builds build/Tokki.app
+open -n build/Tokki.app --args --demo   # sample data, no Keychain, no network
+```
+
+Demo mode shows three sample accounts (two Claude, one ChatGPT) and never reads logins or sends requests, so it can run next to an installed copy. Add `-menuBarStyle <name>` to start in a style, for example `-menuBarStyle rings`. Without `-n`, `open` brings an already running Tokki to the front and ignores the arguments.
+
+Keep your daily copy in `/Applications` and develop with the demo, so two real copies never query your accounts at once.
+
+## Tests
+
+```sh
+./scripts/test.sh                    # every test
+./scripts/test.sh --filter Pricing   # one suite
+```
+
+Tests use [Swift Testing](https://developer.apple.com/documentation/testing) and live in `Tests/`, one file per area, with shared fixtures in `Tests/Support/`. `scripts/test.sh` compiles the app's sources and the tests into one runner and runs it with `TZ=America/New_York`, so date tests cover a daylight saving change on any machine.
+
+Rules the suite follows:
+
+- **Expected values come from outside the code under test**: prices from Anthropic's pricing page, wire formats from the Codex CLI's own models, a Keychain name from `shasum`.
+- **Edge cases and failure paths**, not just the happy path: corrupt files, missing logins, expired tokens, repeated events, unknown models, boundaries.
+- **Never weaken a test to make it pass.** Fix the code, or explain which rule changed.
+- **No test touches your real settings or logins**: they use temporary folders and private preferences.
+
+## CI and releases
+
+- **`.github/workflows/ci.yml`** runs the tests, builds the app and checks the bundle on every pull request and every push to `main`.
+- **`.github/workflows/release.yml`** runs when a `v*` tag is pushed. It checks the tag matches `CFBundleShortVersionString` in `Resources/Info.plist`, tests, builds, packages and opens a **draft** release with `Tokki.dmg` and `Tokki.zip`. Review the notes and publish it by hand.
+
+`./scripts/package.sh` makes the same two files locally from `build/Tokki.app`: a disk image that opens to Tokki next to an Applications shortcut, and a zip.
+
+To release: bump the version in `Resources/Info.plist`, merge to `main`, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+## README demo and screenshots
+
+`scripts/showcase/make-showcase.sh` regenerates `docs/images/tokki-demo.png` (an animated PNG, full color, which GitHub plays like a GIF) and the `settings-*.png` stills. It builds a scene from Tokki's real views in demo mode: the menu bar, the panel, the 7-day stats popover and Settings, over a waves wallpaper with a drawn pointer, framed in a MacBook-style display. Nothing from your own screen or accounts is captured.
+
+Quit any running Tokki first, since its panel would sit above the scene. The script opens windows for about 15 seconds, so leave the Mac alone while it runs. Your terminal needs Screen Recording permission. Run it after UI changes that show up in the README.
+
+## Project layout
+
+```
+Sources/
+  App/            entry point and demo data
+  Accounts/       account settings, providers, login folders, saved accounts
+  Usage/          usage models and the refresh store
+  Providers/      one folder per service: login, usage request, local history format
+  Stats/          7-day stats, pricing, and the history file reader
+  MenuBar/        menu bar styles and drawing
+  Panel/          the panel that opens from the menu bar
+  Settings/       the Settings window, one folder per page
+  DesignSystem/   colors, themes, logos and shared views
+  Shared/         formatting and links
+Resources/        bundled into the app: Info.plist, icon, provider logos
+Tests/            Swift Testing suites and fixtures
+docs/             this guide, the roadmap, README images
+scripts/          build.sh, test.sh, the toolchain helper they share, and showcase/ for the README demo
+.github/          CI and release workflows
+```
+
+## Adding a provider
+
+1. Add a case to `Provider` in `Sources/Accounts/Provider.swift`: its name, tag, CLI tool, default folder and logo. Put the logo SVG in `Resources/Logos/` and credit its source in `Resources/Logos/README.md`.
+2. Add `Sources/Providers/<Name>/` with a client that reads the tool's login and returns `UsageWindow`s, and a branch for it in `fetchUsage` in `Sources/Providers/ProviderClient.swift`.
+3. For 7-day stats, add a parser for the tool's local history and a `HistoryReader` for it in `Sources/Stats/StatsStore.swift`.
+4. Add tests in `Tests/` for the login, the usage response and the history format, including bad input.
+5. Update the Privacy page and README if Tokki contacts a new address or reads a new file.
+
+## Toolchain notes
+
+- `scripts/toolchain.sh` picks a macOS SDK the installed compiler can build against. Command Line Tools can ship an SDK newer than their compiler; it falls back to the newest one that works. Set `TOKKI_SDK` to force one.
+- It finds Swift Testing in either Command Line Tools or Xcode.
+- Tests build with `-disable-cross-import-overlays` because some Command Line Tools installs ship an empty `_Testing_Foundation` module. Tokki's tests don't need it.
+- If `swift package` crashes on launch, that's a broken Command Line Tools install; it doesn't affect these scripts. Reinstalling the tools fixes it.

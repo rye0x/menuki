@@ -9,7 +9,7 @@ struct SettingsCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) { content }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+            .background(GLASS_CARD_FILL, in: RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous).strokeBorder(GLASS_CARD_STROKE))
     }
 }

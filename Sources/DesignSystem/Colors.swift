@@ -12,24 +12,14 @@ extension Color {
     }
 }
 
-/// Soft palette built around the bunny's butter yellow.
+/// An account color slot. The actual color comes from the current theme (see Theme.swift).
 enum AccentColor: String, Codable, CaseIterable, Identifiable {
     case butter, sage, lavender, sky, rose, mint, sand, charcoal
 
     var id: String { rawValue }
 
-    var color: Color {
-        switch self {
-        case .butter: return Color(light: 0xE9B730, dark: 0xF7C948)
-        case .sage: return Color(light: 0x7FA872, dark: 0x9FC892)
-        case .lavender: return Color(light: 0x8E87E6, dark: 0xADA8FF)
-        case .sky: return Color(light: 0x5EA9BE, dark: 0x85D1DB)
-        case .rose: return Color(light: 0xE58AA2, dark: 0xF6A9BC)
-        case .mint: return Color(light: 0x5BB896, dark: 0x86D9BA)
-        case .sand: return Color(light: 0xBF9C6B, dark: 0xD9BC8E)
-        case .charcoal: return Color(light: 0x3A3A3C, dark: 0xD8D8DC)
-        }
-    }
+    /// The slot's color in the current theme.
+    var color: Color { Theme.current.color(for: self) }
 
     /// System colors saved by version 1 map to their closest palette color.
     private static let LEGACY_NAMES: [String: AccentColor] = [
@@ -50,7 +40,10 @@ let WARN = Color(light: 0xE08A1E, dark: 0xF2A541)
 let DANGER = Color(light: 0xD9473F, dark: 0xF26B63)
 
 /// Calm color for "plenty left" where an account's own color doesn't apply.
-let OK_COLOR = AccentColor.mint.color
+var calmColor: Color { AccentColor.mint.color }
+
+/// The app's own highlight color in the current theme.
+var themeAccent: Color { Theme.current.accent.color }
 
 /// The account's own color until a limit is close, then amber and red.
 func meterColor(_ percent: Double, tint: Color) -> Color {
@@ -64,3 +57,21 @@ func warningColor(_ percent: Double?) -> Color? {
     guard let percent, percent >= WARNING_PERCENT else { return nil }
     return meterColor(percent, tint: .primary)
 }
+
+extension Color {
+    /// Separate colors for light and dark mode, alpha included.
+    init(lightColor: NSColor, darkColor: NSColor) {
+        self.init(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? darkColor : lightColor
+        })
+    }
+}
+
+/// Light mode follows Finder and System Settings: a white page with soft gray sections and no borders.
+/// Dark mode keeps the glass, with a faint lift and a hairline for each card.
+let PAGE_BACKGROUND = Color(lightColor: .white, darkColor: .clear)
+let GLASS_CARD_FILL = Color(lightColor: .black.withAlphaComponent(0.04), darkColor: .white.withAlphaComponent(0.07))
+let GLASS_CARD_STROKE = Color(lightColor: .clear, darkColor: .white.withAlphaComponent(0.08))
+/// Small fills inside a card (tags, rows): white on the gray cards in light mode, a lift in dark mode.
+let GLASS_INSET_FILL = Color(lightColor: .white.withAlphaComponent(0.9), darkColor: .white.withAlphaComponent(0.06))
+let GLASS_INSET_FILL_ACTIVE = Color(lightColor: .white, darkColor: .white.withAlphaComponent(0.12))

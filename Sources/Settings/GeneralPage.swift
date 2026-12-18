@@ -12,7 +12,7 @@ struct GeneralPage: View {
         VStack(alignment: .leading, spacing: 16) {
             SettingsPageHeader(title: "General", subtitle: "How often Tokki checks in, and when it starts.")
             SettingsCard {
-                SettingsRow(title: "Refresh", detail: "Opening the panel also refreshes. Tokki backs off when rate limited.") {
+                SettingsRow(title: "Refresh") {
                     Picker("Refresh", selection: $refreshMinutes) {
                         ForEach(REFRESH_CHOICES, id: \.minutes) { Text($0.title).tag($0.minutes) }
                     }

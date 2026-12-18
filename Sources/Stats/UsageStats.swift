@@ -33,14 +33,18 @@ struct UsageStats {
     var hasCost: Bool { unpricedTokens < totalTokens }
 }
 
-func summarize(_ replies: [ReplyRecord], days: [Date]) -> UsageStats {
+/// Replies outside `days` (older, or dated in the future by a skewed clock) are left out of every total,
+/// so the daily chart and the per-model figures always add up to the same week.
+func summarize(_ allReplies: [ReplyRecord], days: [Date]) -> UsageStats {
     let calendar = Calendar.current
+    let window = Set(days)
+    let replies = allReplies.filter { window.contains(calendar.startOfDay(for: $0.timestamp)) }
     let tokensByDay = Dictionary(grouping: replies) { calendar.startOfDay(for: $0.timestamp) }
         .mapValues { $0.reduce(0) { $0 + $1.tokens.total } }
     let models = Dictionary(grouping: replies, by: \.model)
         .map { model, replies in ModelUsage(model: model, tokens: replies.reduce(0) { $0 + $1.tokens.total },
                                             cost: totalCost(replies)) }
-        .sorted { $0.tokens > $1.tokens }
+        .sorted { ($0.tokens, $1.model) > ($1.tokens, $0.model) }
     return UsageStats(days: days.map { DailyTokens(day: $0, tokens: tokensByDay[$0] ?? 0) },
                       models: models,
                       replyCount: replies.count,

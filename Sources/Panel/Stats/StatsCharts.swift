@@ -42,7 +42,7 @@ struct ModelBreakdown: View {
                 HStack(spacing: 6) {
                     Text(modelDisplayName(model.model)).frame(width: MODEL_NAME_WIDTH, alignment: .leading).lineLimit(1)
                     ShareBar(share: share, tint: tint)
-                    Text(model.cost.map(usdText) ?? share.formatted(.percent.precision(.fractionLength(0))))
+                    Text(model.cost.map { usdText($0) } ?? share.formatted(.percent.precision(.fractionLength(0))))
                         .foregroundStyle(.secondary).frame(width: MODEL_COST_WIDTH, alignment: .trailing)
                 }
                 .font(.system(size: 10.5))

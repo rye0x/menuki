@@ -15,6 +15,7 @@ func shortResetText(_ date: Date?) -> String? {
     guard let date else { return nil }
     let seconds = Int(date.timeIntervalSinceNow)
     guard seconds > 0 else { return "now" }
+    guard seconds >= 60 else { return "<1m" }
     if seconds >= 86_400 { return date.formatted(.dateTime.weekday(.abbreviated).hour()) }
     let hours = seconds / 3600, minutes = (seconds % 3600) / 60
     return hours > 0 ? "\(hours)h \(minutes)m" : "\(minutes)m"
@@ -32,15 +33,15 @@ func modelDisplayName(_ id: String) -> String {
 }
 
 /// Dollars to the cent under $100, whole dollars above.
-func usdText(_ amount: Double) -> String {
-    amount.formatted(.currency(code: "USD").presentation(.narrow)
+func usdText(_ amount: Double, locale: Locale = .current) -> String {
+    amount.formatted(.currency(code: "USD").presentation(.narrow).locale(locale)
         .precision(.fractionLength(amount >= LARGE_AMOUNT_USD ? 0 : 2)))
 }
 
 let LARGE_AMOUNT_USD = 100.0
 
-func compactTokens(_ tokens: Int) -> String {
-    tokens.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
+func compactTokens(_ tokens: Int, locale: Locale = .current) -> String {
+    tokens.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)).locale(locale))
 }
 
 func parseDate(_ value: Any?) -> Date? {

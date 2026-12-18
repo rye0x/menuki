@@ -84,7 +84,7 @@ struct MenuBarStatusDot: View {
 
     var body: some View {
         Circle()
-            .fill(percent.map { meterColor($0, tint: OK_COLOR) } ?? .primary.opacity(TRACK_OPACITY))
+            .fill(percent.map { meterColor($0, tint: calmColor) } ?? .primary.opacity(TRACK_OPACITY))
             .frame(width: STATUS_DOT_SIZE, height: STATUS_DOT_SIZE)
     }
 }

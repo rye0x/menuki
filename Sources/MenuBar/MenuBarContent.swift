@@ -2,7 +2,20 @@ import SwiftUI
 
 let MENU_BAR_HEIGHT: CGFloat = 22
 let MENU_BAR_FONT_SIZE: CGFloat = 12.5
-let MENU_BAR_STACKED_FONT_SIZE: CGFloat = 9
+/// Compact stacked: label, session and week in one column. Digits and capitals need no room for
+/// descenders or accents, so the lines sit tighter than normal text and all three fit the 22 pt status item.
+let MENU_BAR_STACKED_FONT_SIZE: CGFloat = 10
+let MENU_BAR_STACKED_LINE: CGFloat = 8
+let MENU_BAR_STACKED_LABEL_FONT_SIZE: CGFloat = 7.5
+let MENU_BAR_STACKED_LABEL_LINE: CGFloat = 6
+/// Compact, label beside: the label sits next to the two numbers, so they can be a little larger.
+let MENU_BAR_SIDE_FONT_SIZE: CGFloat = 10.5
+let MENU_BAR_SIDE_LINE: CGFloat = 10
+/// "Label and percent": a small label over one large number, both fitting the 22 pt status item.
+let MENU_BAR_SMALL_LABEL_FONT_SIZE: CGFloat = 7.5
+let MENU_BAR_SMALL_LABEL_LINE: CGFloat = 7
+let MENU_BAR_LARGE_FONT_SIZE: CGFloat = 13
+let MENU_BAR_LARGE_LINE: CGFloat = 13
 let MENU_BAR_LABEL_FONT_SIZE: CGFloat = 11.5
 let MENU_BAR_LOGO_SIZE: CGFloat = 16
 
@@ -37,8 +50,7 @@ struct MenuBarContent: View {
 
     /// The one account closest to its limit, so a single number covers every account.
     @ViewBuilder private var summary: some View {
-        let nearest = entries.max { ($0.state?.percent(for: metric) ?? -1) < ($1.state?.percent(for: metric) ?? -1) }
-        if let nearest { MenuBarSegment(entry: nearest, style: .summary, metric: metric) }
+        if let nearest = MenuBarEntry.nearestToLimit(entries, metric: metric) { MenuBarSegment(entry: nearest, style: .summary, metric: metric) }
     }
 }
 
@@ -56,10 +68,36 @@ struct MenuBarSegment: View {
         HStack(spacing: 3) {
             switch style {
             case .compactStacked:
-                label
-                VStack(alignment: .trailing, spacing: -1.5) {
+                VStack(spacing: 0) {
+                    if entry.showsLabel {
+                        Text(entry.account.menuLabel)
+                            .font(.system(size: MENU_BAR_STACKED_LABEL_FONT_SIZE, weight: .heavy))
+                            .foregroundStyle(.secondary)
+                            .frame(height: MENU_BAR_STACKED_LABEL_LINE)
+                    }
                     percent(session, size: MENU_BAR_STACKED_FONT_SIZE, weight: .semibold)
+                        .frame(height: MENU_BAR_STACKED_LINE)
                     percent(weekly, size: MENU_BAR_STACKED_FONT_SIZE, weight: .semibold)
+                        .frame(height: MENU_BAR_STACKED_LINE)
+                }
+            case .compactSide:
+                label
+                VStack(alignment: .trailing, spacing: 0) {
+                    percent(session, size: MENU_BAR_SIDE_FONT_SIZE, weight: .semibold)
+                        .frame(height: MENU_BAR_SIDE_LINE)
+                    percent(weekly, size: MENU_BAR_SIDE_FONT_SIZE, weight: .semibold)
+                        .frame(height: MENU_BAR_SIDE_LINE)
+                }
+            case .labelPercent:
+                VStack(spacing: 0) {
+                    if entry.showsLabel {
+                        Text(entry.account.menuLabel)
+                            .font(.system(size: MENU_BAR_SMALL_LABEL_FONT_SIZE, weight: .heavy))
+                            .foregroundStyle(.secondary)
+                            .frame(height: MENU_BAR_SMALL_LABEL_LINE)
+                    }
+                    percent(chosen, size: MENU_BAR_LARGE_FONT_SIZE, weight: .medium)
+                        .frame(height: MENU_BAR_LARGE_LINE)
                 }
             case .progressStacked:
                 label

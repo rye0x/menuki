@@ -3,6 +3,7 @@ import SwiftUI
 struct AccountsPage: View {
     @ObservedObject var accounts: AccountsStore
     @State private var expandedID: AccountConfig.ID?
+    @State private var dropTargetID: AccountConfig.ID?
     @State private var folders: [LoginFolder] = []
 
     var body: some View {
@@ -18,6 +19,11 @@ struct AccountsPage: View {
                 if let binding = binding(for: account.id) {
                     AccountEditor(account: binding, folders: $folders, isExpanded: expandedID == account.id,
                                   onToggle: { toggle(account.id) }, store: accounts)
+                        .overlay(dropHighlight(for: account.id))
+                        .draggable(account.id.uuidString) { DragPreview(account: account) }
+                        .dropDestination(for: String.self) { items, _ in drop(items, on: account.id) } isTargeted: { isOver in
+                            dropTargetID = isOver ? account.id : (dropTargetID == account.id ? nil : dropTargetID)
+                        }
                 }
             }
             setupHint
@@ -34,6 +40,20 @@ struct AccountsPage: View {
             Link("How to add one", destination: SETUP_GUIDE_URL)
         }
         .font(.system(size: 11)).foregroundStyle(.secondary)
+    }
+
+    private func drop(_ items: [String], on targetID: AccountConfig.ID) -> Bool {
+        guard let id = items.first.flatMap(UUID.init(uuidString:)), id != targetID else { return false }
+        withAnimation(.snappy(duration: 0.2)) { accounts.moveAccount(id, to: targetID) }
+        return true
+    }
+
+    /// An outline in the theme's accent on the card a drag is over.
+    private func dropHighlight(for id: AccountConfig.ID) -> some View {
+        RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous)
+            .strokeBorder(themeAccent, lineWidth: 2)
+            .opacity(dropTargetID == id ? 1 : 0)
+            .allowsHitTesting(false)
     }
 
     private func toggle(_ id: AccountConfig.ID) {
@@ -54,4 +74,18 @@ struct AccountsPage: View {
 /// Every login folder on this Mac, for all services.
 func detectAllLogins() -> [LoginFolder] {
     Provider.allCases.flatMap(LoginFolder.detectAll)
+}
+
+/// What follows the pointer while an account is dragged.
+struct DragPreview: View {
+    let account: AccountConfig
+
+    var body: some View {
+        HStack(spacing: 8) {
+            AccountBadge(account: account, size: 22)
+            Text(account.name).font(.system(size: 12, weight: .semibold))
+        }
+        .padding(8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
 }

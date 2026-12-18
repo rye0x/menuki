@@ -5,11 +5,14 @@ struct SettingsSidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Settings")
-                .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                .padding(.horizontal, 10).padding(.top, 6).padding(.bottom, 8)
-            ForEach(SettingsPage.allCases) { page in
-                SidebarItem(page: page, isSelected: page == selection) { selection = page }
+            ForEach(SettingsSection.allCases) { section in
+                Text(section.title)
+                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    .padding(.horizontal, 10).padding(.top, section == SettingsSection.allCases.first ? 4 : 14).padding(.bottom, 4)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(section.pages) { page in
+                    SidebarItem(page: page, isSelected: page == selection) { selection = page }
+                }
             }
             Spacer()
             Text("Version \(appVersion)").font(.system(size: 10)).foregroundStyle(.tertiary).padding(.horizontal, 10)
@@ -17,7 +20,6 @@ struct SettingsSidebar: View {
         .padding(12)
         .frame(width: SIDEBAR_WIDTH)
         .frame(maxHeight: .infinity)
-        .background(VibrancyBackground(material: .sidebar).ignoresSafeArea())
     }
 }
 
@@ -30,9 +32,10 @@ struct SidebarItem: View {
         Button(action: action) {
             Text(page.title)
                 .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                .foregroundStyle(isSelected ? .white : .primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(.primary.opacity(isSelected ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(isSelected ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

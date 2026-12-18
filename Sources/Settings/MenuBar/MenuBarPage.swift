@@ -25,7 +25,7 @@ struct MenuBarPage: View {
 
     private var metricCard: some View {
         SettingsCard {
-            SettingsRow(title: "Shows", detail: "The limit this style shows for each account.") {
+            SettingsRow(title: "Shows") {
                 Picker("Shows", selection: $metric) {
                     ForEach(MenuBarMetric.allCases) { Text($0.title).tag($0) }
                 }

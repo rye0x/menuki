@@ -7,6 +7,8 @@ struct MenuBarLabel: View {
     @ObservedObject var appearance: MenuBarAppearance
     let style: MenuBarStyle
     let metric: MenuBarMetric
+    /// Account colors come from the theme, so a new theme must redraw the image.
+    let theme: Theme
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {

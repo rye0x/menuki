@@ -22,7 +22,7 @@ struct MenuBarPreview: View {
             .frame(maxWidth: .infinity, minHeight: PREVIEW_BAR_HEIGHT)
             .background(scheme == .dark ? Color(white: 0.16) : Color(white: 0.94))
             .clipShape(RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous).strokeBorder(GLASS_CARD_STROKE))
             .environment(\.colorScheme, scheme)
     }
 }

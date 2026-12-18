@@ -1,6 +1,7 @@
 import SwiftUI
 
-#if !SNAPSHOT
+/// Tests compile every source with -D TESTING and bring their own entry point.
+#if !TESTING
 @main
 struct TokkiApp: App {
     @StateObject private var accounts: AccountsStore
@@ -9,8 +10,10 @@ struct TokkiApp: App {
     @StateObject private var appearance = MenuBarAppearance()
     @AppStorage(MENU_BAR_METRIC_KEY) private var menuBarMetric = MenuBarMetric.weekly
     @AppStorage(MENU_BAR_STYLE_KEY) private var menuBarStyle = MenuBarStyle.compactStacked
+    @AppStorage(THEME_KEY) private var theme = Theme.tokki
 
     init() {
+        AppearanceMode.current.apply()
         let accounts = AccountsStore()
         let usage = UsageStore(accounts: accounts)
         usage.startAutoRefresh()
@@ -22,7 +25,7 @@ struct TokkiApp: App {
         MenuBarExtra {
             UsagePanel(store: usage, accounts: accounts, stats: stats)
         } label: {
-            MenuBarLabel(store: usage, appearance: appearance, style: menuBarStyle, metric: menuBarMetric)
+            MenuBarLabel(store: usage, appearance: appearance, style: menuBarStyle, metric: menuBarMetric, theme: theme)
         }
         .menuBarExtraStyle(.window)
 

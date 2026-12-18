@@ -24,6 +24,10 @@ struct StatsSummaryRow: View {
             .buttonStyle(.plain)
             .onHover { isOverRow = $0; scheduleUpdate() }
             .popover(isPresented: $isPresented, arrowEdge: .trailing) { details }
+            .onReceive(NotificationCenter.default.publisher(for: Demo.SHOW_STATS)) { note in
+                guard Demo.isEnabled, account.id == Demo.accounts.first?.id, hasDetails else { return }
+                isPresented = note.object as? Bool ?? true
+            }
             .accessibilityLabel("Last \(STATS_DAYS) days: \(summary)")
             .accessibilityHint(hasDetails ? "Shows tokens, cost and models" : "")
     }
@@ -41,7 +45,7 @@ struct StatsSummaryRow: View {
         .font(.system(size: 10.5))
         .monospacedDigit()
         .padding(.horizontal, 7).padding(.vertical, 5)
-        .background(.primary.opacity(isPresented ? 0.1 : 0.05), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .background(isPresented ? GLASS_INSET_FILL_ACTIVE : GLASS_INSET_FILL, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .contentShape(Rectangle())
     }
 

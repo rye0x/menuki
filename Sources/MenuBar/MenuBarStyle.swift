@@ -5,13 +5,15 @@ let MENU_BAR_METRIC_KEY = "menuBarMetric"
 
 /// How each account is drawn in the menu bar.
 enum MenuBarStyle: String, CaseIterable, Identifiable {
-    case compactStacked, iconPercent, iconOnly, percentReset, progressStacked, rings, battery, statusDot, summary
+    case compactStacked, compactSide, labelPercent, iconPercent, iconOnly, percentReset, progressStacked, rings, battery, statusDot, summary
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .compactStacked: return "Compact stacked"
+        case .compactSide: return "Compact, label beside"
+        case .labelPercent: return "Label and percent"
         case .iconPercent: return "Icon and percent"
         case .iconOnly: return "Icon only"
         case .percentReset: return "Percent and reset"
@@ -25,7 +27,9 @@ enum MenuBarStyle: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .compactStacked: return "Session on top, week below"
+        case .compactStacked: return "Label, session, then week"
+        case .compactSide: return "Label next to session over week"
+        case .labelPercent: return "Small label over one limit"
         case .iconPercent: return "One limit next to the logo"
         case .iconOnly: return "Each service's logo"
         case .percentReset: return "One limit and its reset"
@@ -40,7 +44,7 @@ enum MenuBarStyle: String, CaseIterable, Identifiable {
     /// Styles that show a single limit use the "Shows" choice.
     var usesMetric: Bool {
         switch self {
-        case .iconPercent, .percentReset, .battery, .summary: return true
+        case .labelPercent, .iconPercent, .percentReset, .battery, .summary: return true
         default: return false
         }
     }

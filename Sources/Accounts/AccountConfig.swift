@@ -9,7 +9,14 @@ struct AccountConfig: Codable, Identifiable, Equatable {
     /// The tool's config folder (CLAUDE_CONFIG_DIR or CODEX_HOME). Empty means the provider's default.
     var configDir = ""
     var accent: AccentColor
-    var showsInMenuBar = true
+    /// Hidden accounts are left out of the menu bar and the panel, and aren't refreshed.
+    var isShown = true
+
+    /// `isShown` keeps the key it was first saved under, so existing settings carry over.
+    enum CodingKeys: String, CodingKey {
+        case id, name, menuLabel, provider, configDir, accent
+        case isShown = "showsInMenuBar"
+    }
 
     var tint: Color { accent.color }
 

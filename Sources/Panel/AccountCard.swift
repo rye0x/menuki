@@ -13,7 +13,8 @@ struct AccountCard: View {
                             isLoading: stats.loading.contains(account.id))
         }
         .padding(10)
-        .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(GLASS_CARD_FILL, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(GLASS_CARD_STROKE))
     }
 
     private var header: some View {
@@ -27,7 +28,7 @@ struct AccountCard: View {
             .font(.system(size: 9.5, weight: .semibold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 5).padding(.vertical, 1.5)
-            .background(.primary.opacity(0.07), in: Capsule())
+            .background(GLASS_INSET_FILL, in: Capsule())
             Spacer()
             if let plan = state?.plan {
                 Text(plan.capitalized).font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)

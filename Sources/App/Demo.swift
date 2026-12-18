@@ -4,6 +4,9 @@ import Foundation
 /// Nothing is read from the Keychain or disk, and nothing is saved.
 enum Demo {
     static let isEnabled = CommandLine.arguments.contains("--demo")
+    /// Recordings post this to open (object: true) or close (false) the first account's stats popover,
+    /// since a scripted recording has no real pointer to hover with. Ignored outside demo mode.
+    static let SHOW_STATS = Notification.Name("TokkiDemoShowStats")
 
     static let accounts = [
         AccountConfig(name: "Personal", menuLabel: "P", configDir: "~/.claude-personal", accent: .sky),

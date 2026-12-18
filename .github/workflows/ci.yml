@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Test and build
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show the toolchain
+        run: |
+          xcode-select -p
+          swiftc --version
+
+      - name: Run tests
+        run: ./scripts/test.sh
+
+      - name: Build the app
+        run: ./scripts/build.sh
+
+      - name: Check the app bundle
+        run: |
+          set -euo pipefail
+          plutil -lint Resources/Info.plist
+          test -x build/Tokki.app/Contents/MacOS/Tokki
+          test -f build/Tokki.app/Contents/Resources/AppIcon.icns
+          test -f build/Tokki.app/Contents/Resources/Logos/claude.svg
+          test -f build/Tokki.app/Contents/Resources/Logos/openai.svg
+          codesign --verify --deep build/Tokki.app
+          echo "Tokki $(plutil -extract CFBundleShortVersionString raw build/Tokki.app/Contents/Info.plist) built and verified"

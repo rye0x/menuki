@@ -12,13 +12,22 @@ struct MenuBarEntry: Identifiable {
     var id: AccountConfig.ID { account.id }
 
     @MainActor static func all(from store: UsageStore) -> [MenuBarEntry] {
-        let shown = store.accounts.accounts.filter(\.showsInMenuBar)
+        all(accounts: store.accounts.accounts, states: store.states)
+    }
+
+    static func all(accounts: [AccountConfig], states: [AccountConfig.ID: AccountState]) -> [MenuBarEntry] {
+        let shown = accounts.filter(\.isShown)
         return shown.map { account in
             let hasLabel = !account.menuLabel.isEmpty
             let sameService = shown.filter { $0.provider == account.provider }.count
-            return MenuBarEntry(account: account, state: store.states[account.id],
+            return MenuBarEntry(account: account, state: states[account.id],
                                 showsLabel: hasLabel,
                                 showsLabelWithLogo: hasLabel && sameService > 1)
         }
+    }
+
+    /// The entry closest to a limit, so one number can stand for every account. Entries without data lose.
+    static func nearestToLimit(_ entries: [MenuBarEntry], metric: MenuBarMetric) -> MenuBarEntry? {
+        entries.max { ($0.state?.percent(for: metric) ?? -1) < ($1.state?.percent(for: metric) ?? -1) }
     }
 }

@@ -19,7 +19,7 @@ struct StyleTile: View {
                 }
             }
             .padding(10)
-            .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous))
+            .background(GLASS_CARD_FILL, in: RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous))
             .overlay(selectionBorder)
             .contentShape(Rectangle())
         }
@@ -30,6 +30,6 @@ struct StyleTile: View {
 
     private var selectionBorder: some View {
         RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous)
-            .strokeBorder(isSelected ? AccentColor.butter.color : .primary.opacity(0.08), lineWidth: isSelected ? 2 : 1)
+            .strokeBorder(isSelected ? themeAccent : GLASS_CARD_STROKE, lineWidth: isSelected ? 2 : 1)
     }
 }
