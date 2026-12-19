@@ -58,6 +58,21 @@ struct SavedAccountsTests {
         #expect(try #require(saved.encoded()).contains("notificationSound") == false)
     }
 
+    @Test("Accounts saved before per-account refills follow the default")
+    func noRefillSaved() throws {
+        let saved = try #require(SavedAccounts.decode(V0_1_0_ACCOUNTS))
+        #expect(saved.accounts.map(\.refillAlert) == [nil, nil])
+        #expect(try #require(saved.encoded()).contains("refillAlert") == false)
+    }
+
+    @Test("An account's own refill choice is saved and loaded")
+    func refillRoundTrip() throws {
+        let account = AccountConfig(name: "Work", menuLabel: "W", accent: .sage, refillAlert: .always)
+        let text = try #require(SavedAccounts(accounts: [account]).encoded())
+        #expect(text.contains(#""refillAlert":"always""#))
+        #expect(try #require(SavedAccounts.decode(text)).accounts == [account])
+    }
+
     @Test("An account's own notification sound is saved and loaded")
     func soundRoundTrip() throws {
         let account = AccountConfig(name: "Work", menuLabel: "W", accent: .sage, notificationSound: "Submarine")

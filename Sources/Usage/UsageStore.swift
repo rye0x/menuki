@@ -68,7 +68,7 @@ final class UsageStore: ObservableObject {
         var state = states[account.id] ?? AccountState(loginID: account.loginID)
         switch result {
         case .success(let plan, let windows):
-            Notifier.shared.post(usageAlerts(from: state.windows, to: windows, preferences: .load()), for: account)
+            Notifier.shared.post(usageAlerts(from: state.windows, to: windows, rules: NotificationPreferences.load().rules(for: account)), for: account)
             state = AccountState(loginID: account.loginID, plan: plan, windows: windows, fetchedAt: .now)
         case .rateLimited(let retryAfter):
             state.rateLimitStreak += 1

@@ -5,15 +5,19 @@ private func window(_ id: String, _ percent: Double, title: String = "Current we
     UsageWindow(id: id, kind: .weekly, title: title, percent: percent, resetsAt: resetsAt)
 }
 
-private func kinds(_ before: Double, _ after: Double, preferences: NotificationPreferences = NotificationPreferences()) -> [UsageAlert.Kind] {
-    usageAlerts(from: [window("seven_day", before)], to: [window("seven_day", after)], preferences: preferences).map(\.kind)
+private func kinds(_ before: Double, _ after: Double, rules: AlertRules = AlertRules()) -> [UsageAlert.Kind] {
+    usageAlerts(from: [window("seven_day", before)], to: [window("seven_day", after)], rules: rules).map(\.kind)
+}
+
+private func rules(refill: RefillAlert, warnAt: Int = DEFAULT_WARN_AT_PERCENT) -> AlertRules {
+    AlertRules(warnAtPercent: warnAt, refill: refill)
 }
 
 @Suite("Usage alerts")
 struct UsageAlertTests {
     @Test("The first fetch after launch or a login change never notifies")
     func firstFetchIsSilent() {
-        #expect(usageAlerts(from: [], to: [window("seven_day", 100)], preferences: NotificationPreferences()).isEmpty)
+        #expect(usageAlerts(from: [], to: [window("seven_day", 100)], rules: rules(refill: .always)).isEmpty)
     }
 
     @Test("Crossing the warning line notifies once", arguments: [(89.9, 90.0), (10, 95), (0, 99.9)])
@@ -31,25 +35,39 @@ struct UsageAlertTests {
         #expect(kinds(before, after) == [.reached])
     }
 
-    @Test("Dropping back under the line after coming close is a reset", arguments: [(95.0, 3.0), (100, 0), (90, 89.9)])
-    func reset(before: Double, after: Double) {
-        #expect(kinds(before, after) == [.reset])
+    @Test("After a close call: dropping back under the line after passing it is a refill", arguments: [(95.0, 3.0), (100, 0), (90, 89.9)])
+    func refillAfterCloseCall(before: Double, after: Double) {
+        #expect(kinds(before, after) == [.refilled])
     }
 
-    @Test("Resets are silent when turned off")
-    func resetOff() {
-        var preferences = NotificationPreferences()
-        preferences.notifiesResets = false
-        #expect(kinds(95, 3, preferences: preferences).isEmpty)
-        #expect(kinds(89, 91, preferences: preferences) == [.nearing])
+    @Test("After a close call: a refill that never passed the line is silent", arguments: [(60.0, 3.0), (89.9, 0), (3, 0)])
+    func quietRefill(before: Double, after: Double) {
+        #expect(kinds(before, after, rules: rules(refill: .afterCloseCall)).isEmpty)
+    }
+
+    @Test("Every time: any drop in usage is a refill", arguments: [(60.0, 3.0), (3, 0), (0.5, 0), (95, 3), (100, 0)])
+    func refillEveryTime(before: Double, after: Double) {
+        #expect(kinds(before, after, rules: rules(refill: .always)) == [.refilled])
+    }
+
+    @Test("Every time: usage that stays put or grows is not a refill", arguments: [(0.0, 0.0), (40, 40), (3, 12)])
+    func noRefillWithoutDrop(before: Double, after: Double) {
+        #expect(kinds(before, after, rules: rules(refill: .always)).isEmpty)
+    }
+
+    @Test("Off: refills are silent, warnings still come")
+    func refillOff() {
+        #expect(kinds(95, 3, rules: rules(refill: .off)).isEmpty)
+        #expect(kinds(40, 0, rules: rules(refill: .off)).isEmpty)
+        #expect(kinds(89, 91, rules: rules(refill: .off)) == [.nearing])
+        #expect(kinds(95, 100, rules: rules(refill: .off)) == [.reached])
     }
 
     @Test("The warning line follows the setting", arguments: [(50, 49.0, 50.0), (75, 74.9, 75), (90, 89, 90)])
     func warnLine(warnAt: Int, before: Double, after: Double) {
-        var preferences = NotificationPreferences()
-        preferences.warnAtPercent = warnAt
-        #expect(kinds(before, after, preferences: preferences) == [.nearing])
-        #expect(kinds(after, before, preferences: preferences) == [.reset])
+        let lineRules = rules(refill: .afterCloseCall, warnAt: warnAt)
+        #expect(kinds(before, after, rules: lineRules) == [.nearing])
+        #expect(kinds(after, before, rules: lineRules) == [.refilled])
     }
 
     @Test("Windows are matched by id, not position, and a new window is silent")
@@ -57,7 +75,7 @@ struct UsageAlertTests {
         let old = [window("five_hour", 10, title: "Current session"), window("seven_day", 85)]
         let new = [window("seven_day", 91), window("five_hour", 10, title: "Current session"),
                    window("seven_day_opus", 100, title: "Current week (Opus)")]
-        let alerts = usageAlerts(from: old, to: new, preferences: NotificationPreferences())
+        let alerts = usageAlerts(from: old, to: new, rules: AlertRules())
         #expect(alerts == [UsageAlert(kind: .nearing, windowTitle: "Current week", percent: 91, resetsAt: nil)])
     }
 
@@ -65,8 +83,8 @@ struct UsageAlertTests {
     func severalWindows() {
         let old = [window("five_hour", 95, title: "Current session"), window("seven_day", 70)]
         let new = [window("five_hour", 0, title: "Current session"), window("seven_day", 100)]
-        let alerts = usageAlerts(from: old, to: new, preferences: NotificationPreferences())
-        #expect(alerts.map(\.kind) == [.reset, .reached])
+        let alerts = usageAlerts(from: old, to: new, rules: AlertRules())
+        #expect(alerts.map(\.kind) == [.refilled, .reached])
         #expect(alerts.map(\.windowTitle) == ["Current session", "Current week"])
     }
 }
@@ -81,7 +99,7 @@ struct AlertTextTests {
     func titles() {
         #expect(alertText(alert(.nearing, 90.6), accountName: "Work") == ("Work: 91% of Current week used", "Pace yourself."))
         #expect(alertText(alert(.reached, 100), accountName: "Work") == ("Work: Current week limit reached", "You've used 100%."))
-        #expect(alertText(alert(.reset, 2.4), accountName: "Work") == ("Work: Current week reset", "You're back to 2% used."))
+        #expect(alertText(alert(.refilled, 2.4), accountName: "Work") == ("Work: Current week refilled", "Your tokens are back. You're at 2% used."))
     }
 
     @Test("A future reset time is given; a past one is left out")
@@ -102,11 +120,11 @@ struct NotificationPreferencesTests {
         try body(defaults)
     }
 
-    @Test("Nothing saved yet: on, warn at 90%, resets on, Glass")
+    @Test("Nothing saved yet: on, warn at 90%, refills after a close call, Glass")
     func defaults() {
         withDefaults { defaults in
             #expect(NotificationPreferences.load(from: defaults) == NotificationPreferences(isEnabled: true, warnAtPercent: 90,
-                                                                                            notifiesResets: true, sound: "Glass"))
+                                                                                            refill: .afterCloseCall, sound: "Glass"))
         }
     }
 
@@ -115,10 +133,10 @@ struct NotificationPreferencesTests {
         withDefaults { defaults in
             defaults.set(false, forKey: NOTIFICATIONS_ENABLED_KEY)
             defaults.set(75, forKey: NOTIFY_WARN_AT_KEY)
-            defaults.set(false, forKey: NOTIFY_RESETS_KEY)
+            defaults.set("always", forKey: NOTIFY_REFILL_KEY)
             defaults.set("Submarine", forKey: NOTIFICATION_SOUND_KEY)
             #expect(NotificationPreferences.load(from: defaults) == NotificationPreferences(isEnabled: false, warnAtPercent: 75,
-                                                                                            notifiesResets: false, sound: "Submarine"))
+                                                                                            refill: .always, sound: "Submarine"))
         }
     }
 
@@ -133,6 +151,35 @@ struct NotificationPreferencesTests {
             #expect(preferences.sound == "Glass")
             #expect(preferences.isEnabled)
         }
+    }
+
+    @Test("The on/off switch saved before v0.2.4 carries over", arguments: [(false, RefillAlert.off), (true, .afterCloseCall)])
+    func legacyResetSwitch(wasOn: Bool, expected: RefillAlert) {
+        withDefaults { defaults in
+            defaults.set(wasOn, forKey: LEGACY_NOTIFY_RESETS_KEY)
+            #expect(NotificationPreferences.load(from: defaults).refill == expected)
+        }
+    }
+
+    @Test("A refill choice saved now wins over the old switch; an unknown one falls back to it")
+    func refillChoiceWins() {
+        withDefaults { defaults in
+            defaults.set(false, forKey: LEGACY_NOTIFY_RESETS_KEY)
+            defaults.set("always", forKey: NOTIFY_REFILL_KEY)
+            #expect(NotificationPreferences.load(from: defaults).refill == .always)
+            defaults.set("sometimes", forKey: NOTIFY_REFILL_KEY)
+            #expect(NotificationPreferences.load(from: defaults).refill == .off)
+        }
+    }
+
+    @Test("Accounts follow the default refill choice unless they pick their own", arguments: [
+        (RefillAlert?.none, RefillAlert.afterCloseCall), (.off, .off), (.always, .always), (.afterCloseCall, .afterCloseCall),
+    ])
+    func refillPerAccount(own: RefillAlert?, expected: RefillAlert) {
+        var preferences = NotificationPreferences()
+        preferences.warnAtPercent = 75
+        let account = AccountConfig(name: "Work", menuLabel: "W", accent: .sage, refillAlert: own)
+        #expect(preferences.rules(for: account) == AlertRules(warnAtPercent: 75, refill: expected))
     }
 
     @Test("Accounts share the default sound unless they pick their own", arguments: [
