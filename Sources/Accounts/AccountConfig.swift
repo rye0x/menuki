@@ -13,10 +13,12 @@ struct AccountConfig: Codable, Identifiable, Equatable {
     var isShown = true
     /// Nil plays the default notification sound from the Notifications page.
     var notificationSound: String?
+    /// Nil follows the default "When usage refills" choice from the Notifications page.
+    var refillAlert: RefillAlert?
 
     /// `isShown` keeps the key it was first saved under, so existing settings carry over.
     enum CodingKeys: String, CodingKey {
-        case id, name, menuLabel, provider, configDir, accent, notificationSound
+        case id, name, menuLabel, provider, configDir, accent, notificationSound, refillAlert
         case isShown = "showsInMenuBar"
     }
 

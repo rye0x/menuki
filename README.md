@@ -28,7 +28,7 @@
 - **Know when they reset.** Click for every limit and the time it resets.
 - **See your week.** Hover an account for tokens, favorite model and an estimated cost.
 - **Stay up to date.** Tokki tells you when a new version is out, with a link to download it.
-- **Get a heads-up.** A notification when a limit nears its end, hits it, or resets. Pick the sound, or one per account.
+- **Get a heads-up.** A notification when a limit nears its end, hits it, or refills. Choose when refills notify you and which sound plays, for every account or each one.
 - **Make it yours.** Eleven menu bar styles, six color themes, dark or light.
 
 Works with **Claude Code** and **Codex (ChatGPT)** on macOS. More services, and native **Windows** and **Linux** versions, are on the [roadmap](docs/ROADMAP.md).
@@ -90,7 +90,7 @@ Still stuck? [Open an issue](https://github.com/rye0x/tokki/issues).
 <table>
   <tr>
     <td><img src="docs/images/settings-accounts.png" alt="Accounts: drag to reorder, pick each account's service and login, and Refresh after signing in to another account"></td>
-    <td><img src="docs/images/settings-notifications.png" alt="Notifications: warn at 50, 75 or 90 percent, notify on resets, and a sound for every account or one per account"></td>
+    <td><img src="docs/images/settings-notifications.png" alt="Notifications: warn at 50, 75 or 90 percent, when to be told usage refilled, and a sound, for every account or each one"></td>
   </tr>
   <tr>
     <td align="center"><sub>Your accounts</sub></td>
