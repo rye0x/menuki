@@ -1,6 +1,6 @@
-# Developing Tokki
+# Developing Menuki
 
-Everything you need to build, test and change Tokki. For using it, see the [README](../README.md).
+Everything you need to build, test and change Menuki. For using it, see the [README](../README.md).
 
 ## Requirements
 
@@ -12,13 +12,13 @@ No SwiftPM and no third-party dependencies: the scripts call `swiftc` directly.
 ## Build and run
 
 ```sh
-git clone https://github.com/rye0x/tokki.git
-cd tokki
-./scripts/build.sh                      # builds build/Tokki.app
-open -n build/Tokki.app --args --demo   # sample data, no Keychain, no network
+git clone https://github.com/rye0x/menuki.git
+cd menuki
+./scripts/build.sh                      # builds build/Menuki.app
+open -n build/Menuki.app --args --demo   # sample data, no Keychain, no network
 ```
 
-Demo mode shows three sample accounts (two Claude, one ChatGPT) and never reads logins or sends requests, so it can run next to an installed copy. Add `-menuBarStyle <name>` to start in a style, for example `-menuBarStyle rings`. Without `-n`, `open` brings an already running Tokki to the front and ignores the arguments.
+Demo mode shows three sample accounts (two Claude, one ChatGPT) and never reads logins or sends requests, so it can run next to an installed copy. Add `-menuBarStyle <name>` to start in a style, for example `-menuBarStyle rings`. Without `-n`, `open` brings an already running Menuki to the front and ignores the arguments.
 
 Keep your daily copy in `/Applications` and develop with the demo, so two real copies never query your accounts at once.
 
@@ -42,15 +42,15 @@ Rules the suite follows:
 
 - **`.github/workflows/ci.yml`** runs on every pull request and every push to `main`: the tests, the build, the DMG and zip packaging, and `scripts/verify-package.sh`, which mounts the DMG and unpacks the zip to check the app inside (version, signature, icon, logos). The DMG is kept for 7 days as a download on the run's page, so a PR's build can be tried before merging.
 - GitHub Actions is free for public repositories, macOS runners included.
-- **`.github/workflows/release.yml`** runs when a `v*` tag is pushed. It checks the tag matches `CFBundleShortVersionString` in `Resources/Info.plist`, tests, builds, packages and opens a **draft** release with `Tokki.dmg` and `Tokki.zip`. Review the notes and publish it by hand.
+- **`.github/workflows/release.yml`** runs when a `v*` tag is pushed. It checks the tag matches `CFBundleShortVersionString` in `Resources/Info.plist`, tests, builds, packages and opens a **draft** release with `Menuki.dmg` and `Menuki.zip`. Review the notes and publish it by hand.
 
-`./scripts/package.sh` makes the same two files locally from `build/Tokki.app`: a disk image that opens to Tokki next to an Applications shortcut, and a zip.
+`./scripts/package.sh` makes the same two files locally from `build/Menuki.app`: a disk image that opens to Menuki next to an Applications shortcut, and a zip.
 
 To release: bump the version in `Resources/Info.plist`, merge to `main`, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
 ## README demo and screenshots
 
-`scripts/showcase/make-showcase.sh` regenerates `docs/images/tokki-demo.png` (an animated PNG, full color, which GitHub plays like a GIF) and the Settings stills `docs/images/settings-*.png`. It builds a scene from Tokki's real views in demo mode, the menu bar, the panel and the 7-day stats popover, over a waves wallpaper with a drawn pointer, then films it like a screen recording: the camera zooms into the menu bar, then the panel, inside a MacBook-style display. The shot list is at the top of `scripts/showcase/MakeAnimation.swift`. The demo is rendered 1440 pixels wide, twice the 720 the README shows, so it stays sharp on Retina displays; keep every camera at least as wide as that, or the zoom upscales and blurs. It records only its own windows with ScreenCaptureKit, so nothing else on your screen, and nothing from your accounts, ends up in a frame.
+`scripts/showcase/make-showcase.sh` regenerates `docs/images/menuki-demo.png` (an animated PNG, full color, which GitHub plays like a GIF) and the Settings stills `docs/images/settings-*.png`. It builds a scene from Menuki's real views in demo mode, the menu bar, the panel and the 7-day stats popover, over a waves wallpaper with a drawn pointer, then films it like a screen recording: the camera zooms into the menu bar, then the panel, inside a MacBook-style display. The shot list is at the top of `scripts/showcase/MakeAnimation.swift`. The demo is rendered 1440 pixels wide, twice the 720 the README shows, so it stays sharp on Retina displays; keep every camera at least as wide as that, or the zoom upscales and blurs. It records only its own windows with ScreenCaptureKit, so nothing else on your screen, and nothing from your accounts, ends up in a frame.
 
 The script opens windows above everything else for about 20 seconds, so leave the Mac alone while it runs. Your terminal needs Screen Recording permission. Run it after UI changes that show up in the README.
 
@@ -83,11 +83,11 @@ scripts/          build.sh, test.sh, the toolchain helper they share, and showca
 2. Add `Sources/Providers/<Name>/` with a client that reads the tool's login and returns `UsageWindow`s, and a branch for it in `fetchUsage` in `Sources/Providers/ProviderClient.swift`.
 3. For 7-day stats, add a parser for the tool's local history and a `HistoryReader` for it in `Sources/Stats/StatsStore.swift`.
 4. Add tests in `Tests/` for the login, the usage response and the history format, including bad input.
-5. Update the Privacy page if Tokki reads a new file; it describes the services in general terms, so a new provider's address only needs to live in its `Sources/Providers/` folder.
+5. Update the Privacy page if Menuki reads a new file; it describes the services in general terms, so a new provider's address only needs to live in its `Sources/Providers/` folder.
 
 ## Toolchain notes
 
-- `scripts/toolchain.sh` picks a macOS SDK the installed compiler can build against. Command Line Tools can ship an SDK newer than their compiler; it falls back to the newest one that works. Set `TOKKI_SDK` to force one.
+- `scripts/toolchain.sh` picks a macOS SDK the installed compiler can build against. Command Line Tools can ship an SDK newer than their compiler; it falls back to the newest one that works. Set `MENUKI_SDK` to force one.
 - It finds Swift Testing in either Command Line Tools or Xcode.
-- Tests build with `-disable-cross-import-overlays` because some Command Line Tools installs ship an empty `_Testing_Foundation` module. Tokki's tests don't need it.
+- Tests build with `-disable-cross-import-overlays` because some Command Line Tools installs ship an empty `_Testing_Foundation` module. Menuki's tests don't need it.
 - If `swift package` crashes on launch, that's a broken Command Line Tools install; it doesn't affect these scripts. Reinstalling the tools fixes it.

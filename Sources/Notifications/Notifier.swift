@@ -1,6 +1,6 @@
 import UserNotifications
 
-/// Posts usage alerts as macOS notifications. The banner is silent and Tokki plays the sound itself,
+/// Posts usage alerts as macOS notifications. The banner is silent and Menuki plays the sound itself,
 /// so any system sound can be chosen per account without bundling copies of them.
 @MainActor
 final class Notifier: NSObject, UNUserNotificationCenterDelegate {
@@ -9,7 +9,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     /// Notifications need an app bundle; demo mode and the test runner never post.
     private var canPost: Bool { !Demo.isEnabled && Bundle.main.bundleIdentifier != nil }
 
-    /// At launch: shows banners while Tokki is active, and asks for permission if alerts are on.
+    /// At launch: shows banners while Menuki is active, and asks for permission if alerts are on.
     func start() {
         guard canPost else { return }
         UNUserNotificationCenter.current().delegate = self
@@ -17,7 +17,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         Task { _ = await requestPermission() }
     }
 
-    /// Asks macOS once; later calls return the user's answer. False when notifications are off for Tokki.
+    /// Asks macOS once; later calls return the user's answer. False when notifications are off for Menuki.
     func requestPermission() async -> Bool {
         guard canPost else { return false }
         return (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])) ?? false
@@ -37,7 +37,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         playSound(named: preferences.sound(for: account))
     }
 
-    /// Tokki lives in the menu bar and is often the active app, so banners show even then.
+    /// Menuki lives in the menu bar and is often the active app, so banners show even then.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.banner, .list])

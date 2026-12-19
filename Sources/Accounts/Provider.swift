@@ -22,7 +22,7 @@ enum Provider: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// The command-line tool whose login Tokki reuses.
+    /// The command-line tool whose login Menuki reuses.
     var toolName: String {
         switch self {
         case .claudeCode: return "Claude Code"

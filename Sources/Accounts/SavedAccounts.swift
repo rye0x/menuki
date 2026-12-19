@@ -1,7 +1,7 @@
 import Foundation
 
 /// The accounts list as stored in UserDefaults. Entries this version can't read (for example a provider
-/// added by a newer Tokki) are kept as they are and written back, so loading never loses an account.
+/// added by a newer Menuki) are kept as they are and written back, so loading never loses an account.
 struct SavedAccounts {
     var accounts: [AccountConfig]
     var unreadable: [Any] = []

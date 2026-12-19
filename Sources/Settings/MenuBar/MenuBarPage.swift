@@ -11,7 +11,7 @@ struct MenuBarPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsPageHeader(title: "Menu Bar", subtitle: "Choose how Tokki looks in the menu bar.")
+            SettingsPageHeader(title: "Menu Bar", subtitle: "Choose how Menuki looks in the menu bar.")
             MenuBarPreview(entries: entries, style: style, metric: metric)
             SectionLabel(text: "Style")
             LazyVGrid(columns: STYLE_COLUMNS, spacing: 12) {

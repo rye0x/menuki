@@ -5,7 +5,7 @@ let CODEX_AUTH_FILE = "auth.json"
 let ONE_DAY_SECONDS = 86_400
 let ONE_WEEK_SECONDS = 604_800
 
-/// The parts of Codex's auth.json Tokki reads. Codex writes it on `codex login`.
+/// The parts of Codex's auth.json Menuki reads. Codex writes it on `codex login`.
 struct CodexAuth {
     let accessToken: String
     let accountID: String?
@@ -51,7 +51,7 @@ func jwtClaims(_ token: String) -> [String: Any]? {
 
 // MARK: - Usage response
 
-/// The fields of `GET /wham/usage` Tokki reads. Field names follow the Codex CLI's own models.
+/// The fields of `GET /wham/usage` Menuki reads. Field names follow the Codex CLI's own models.
 struct CodexUsageResponse: Decodable {
     struct Window: Decodable {
         let usedPercent: Double

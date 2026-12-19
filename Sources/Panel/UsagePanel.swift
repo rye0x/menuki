@@ -7,7 +7,7 @@ struct UsagePanel: View {
     @ObservedObject private var updates = UpdateChecker.shared
     @Environment(\.openSettings) private var openSettings
     /// Account colors come from the theme, so the panel is rebuilt when it changes.
-    @AppStorage(THEME_KEY) private var theme = Theme.tokki
+    @AppStorage(THEME_KEY) private var theme = Theme.menuki
 
     var body: some View {
         VStack(spacing: 8) {
@@ -16,7 +16,7 @@ struct UsagePanel: View {
             if accounts.accounts.isEmpty {
                 VStack(spacing: 4) {
                     Text("No accounts yet.").foregroundStyle(.secondary)
-                    Link("Set up Tokki", destination: SETUP_GUIDE_URL)
+                    Link("Set up Menuki", destination: SETUP_GUIDE_URL)
                 }
                 .font(.system(size: 11)).padding(.vertical, 8)
             } else if accounts.shownAccounts.isEmpty {
@@ -44,7 +44,7 @@ struct UsagePanel: View {
         HStack(spacing: 10) {
             HStack(spacing: 5) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 16, height: 16)
-                Text("Tokki").font(.system(size: 12.5, weight: .bold, design: .rounded))
+                Text("Menuki").font(.system(size: 12.5, weight: .bold, design: .rounded))
                 if Demo.isEnabled {
                     Text("Demo")
                         .font(.system(size: 9, weight: .bold))
@@ -61,7 +61,7 @@ struct UsagePanel: View {
                 iconButton("arrow.clockwise", label: "Refresh") { Task { await refreshAll(force: true) } }
             }
             iconButton("gearshape", label: "Settings") { open(.accounts) }
-            iconButton("power", label: "Quit Tokki") { NSApp.terminate(nil) }
+            iconButton("power", label: "Quit Menuki") { NSApp.terminate(nil) }
         }
         .padding(.horizontal, 2)
         .frame(height: 18)
@@ -91,14 +91,14 @@ struct UsagePanel: View {
     }
 }
 
-/// Shown at the top of the panel when GitHub has a newer Tokki.
+/// Shown at the top of the panel when GitHub has a newer Menuki.
 struct UpdateBanner: View {
     let release: Release
 
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "arrow.down.circle.fill").foregroundStyle(themeAccent)
-            Text("Tokki \(release.version) is available").fontWeight(.medium)
+            Text("Menuki \(release.version) is available").fontWeight(.medium)
             Spacer(minLength: 4)
             Link("Download", destination: release.pageURL).fontWeight(.semibold)
         }

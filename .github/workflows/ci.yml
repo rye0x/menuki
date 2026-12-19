@@ -42,6 +42,6 @@ jobs:
       - name: Keep the DMG for trying this build
         uses: actions/upload-artifact@v4
         with:
-          name: Tokki-${{ github.sha }}
-          path: build/Tokki.dmg
+          name: Menuki-${{ github.sha }}
+          path: build/Menuki.dmg
           retention-days: 7

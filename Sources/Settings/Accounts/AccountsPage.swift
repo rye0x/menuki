@@ -40,7 +40,7 @@ struct AccountsPage: View {
     }
 
     /// After signing in or out in Claude Code or Codex: rereads every login folder and refetches usage,
-    /// so the change shows without quitting Tokki.
+    /// so the change shows without quitting Menuki.
     private var refreshButton: some View {
         Button {
             folders = detectAllLogins()

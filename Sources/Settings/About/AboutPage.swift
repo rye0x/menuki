@@ -2,7 +2,7 @@ import SwiftUI
 
 let ABOUT_ICON_SIZE: CGFloat = 72
 
-/// Who Tokki is and where to go next. Provider logo credits live in Resources/Logos on GitHub,
+/// Who Menuki is and where to go next. Provider logo credits live in Resources/Logos on GitHub,
 /// so this page doesn't grow with every new provider.
 struct AboutPage: View {
     @ObservedObject private var updates = UpdateChecker.shared
@@ -12,7 +12,7 @@ struct AboutPage: View {
             hero
             SettingsCard {
                 LinkRow(symbol: "chevron.left.forwardslash.chevron.right", title: "Source code",
-                        detail: "Tokki is open source on GitHub.", url: REPO_URL)
+                        detail: "Menuki is open source on GitHub.", url: REPO_URL)
                 Divider()
                 LinkRow(symbol: "sparkles", title: "What's new",
                         detail: "Release notes and downloads.", url: RELEASES_URL)
@@ -36,11 +36,11 @@ struct AboutPage: View {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: ABOUT_ICON_SIZE, height: ABOUT_ICON_SIZE)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Tokki").font(.system(size: 26, weight: .bold, design: .rounded))
+                Text("Menuki").font(.system(size: 26, weight: .bold, design: .rounded))
                 Text("Your AI plan limits, next to the clock.").font(.system(size: 12.5)).foregroundStyle(.secondary)
                 Text("Version \(appVersion)").font(.system(size: 11)).foregroundStyle(.tertiary)
                 if let release = updates.newerRelease {
-                    Link("Tokki \(release.version) is available. Download", destination: release.pageURL)
+                    Link("Menuki \(release.version) is available. Download", destination: release.pageURL)
                         .font(.system(size: 11, weight: .semibold))
                 }
             }

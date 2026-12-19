@@ -15,7 +15,7 @@ struct NotificationsPage: View {
         VStack(alignment: .leading, spacing: 16) {
             SettingsPageHeader(title: "Notifications", subtitle: "A heads-up before you run out, and when your usage refills.")
             SettingsCard {
-                SettingsRow(title: "Notify me", detail: isBlockedByMacOS ? "Notifications are off for Tokki in System Settings." : nil) {
+                SettingsRow(title: "Notify me", detail: isBlockedByMacOS ? "Notifications are off for Menuki in System Settings." : nil) {
                     if isBlockedByMacOS { Link("Open System Settings", destination: NOTIFICATION_SETTINGS_URL).font(.system(size: 11)) }
                     Toggle("Notify me", isOn: $isEnabled).toggleStyle(.switch).labelsHidden()
                 }

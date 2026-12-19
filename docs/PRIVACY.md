@@ -1,41 +1,43 @@
 # Privacy
 
-Tokki is local first: everything it knows stays on your Mac. The same points are in **Settings → Privacy**.
+Menuki is local first: everything it knows stays on your Mac. The same points are in **Settings → Privacy**.
 
 ## Only the services you add are contacted
 
-To check your limits, Tokki asks each AI service you add for your usage, using the login you already use there. Today that's `api.anthropic.com` for Claude Code and `chatgpt.com` for Codex; every address Tokki calls is in [`Sources/Providers/`](../Sources/Providers), one folder per service. There is no Tokki server, no Tokki account, no analytics, no tracking and no crash reporting.
+To check your limits, Menuki asks each AI service you add for your usage, using the login you already use there. Today that's `api.anthropic.com` for Claude Code and `chatgpt.com` for Codex; every address Menuki calls is in [`Sources/Providers/`](../Sources/Providers), one folder per service. There is no Menuki server, no Menuki account, no analytics, no tracking and no crash reporting.
 
 ## Update checks
 
-Once a day, Tokki asks GitHub (`api.github.com`) for the number of its latest release, so it can tell you when there's a new version. Nothing about you, your accounts or your usage is sent. Turn it off in **Settings → General → Check for updates**.
+Once a day, Menuki asks GitHub (`api.github.com`) for the number of its latest release, so it can tell you when there's a new version. Nothing about you, your accounts or your usage is sent. Turn it off in **Settings → General → Check for updates**.
 
 ## Logins stay where they are
 
-Tokki reads each tool's login where the tool keeps it, such as Claude Code's in your macOS Keychain or Codex's `auth.json`, each time it checks usage. It never copies, stores or sends them anywhere else.
+Menuki reads each tool's login where the tool keeps it, such as Claude Code's in your macOS Keychain or Codex's `auth.json`, each time it checks usage. It never copies, stores or sends them anywhere else.
 
-## What Tokki saves, on your Mac only
+## What Menuki saves, on your Mac only
 
-Your accounts' names, labels, colors and folder paths, and your preferences, in Tokki's macOS preferences. No passwords, tokens, emails or usage history are saved.
+Your accounts' names, labels, colors and folder paths, and your preferences, in Menuki's macOS preferences. No passwords, tokens, emails or usage history are saved.
 
 ## Stats are read, never uploaded
 
-The 7-day stats come from your tools' own history files on your Mac. Tokki adds them up in memory; nothing leaves your Mac.
+The 7-day stats come from your tools' own history files on your Mac. Menuki adds them up in memory; nothing leaves your Mac.
 
 ## Notifications stay on your Mac
 
-Usage alerts are local macOS notifications, worked out from the limits Tokki already checks. Nothing extra is sent anywhere.
+Usage alerts are local macOS notifications, worked out from the limits Menuki already checks. Nothing extra is sent anywhere.
 
 ## Removing everything
 
-Quit Tokki, move it to the Trash, then run this in Terminal:
+Quit Menuki, move it to the Trash, then run this in Terminal:
 
 ```sh
-defaults delete io.github.rye0x.tokki
+defaults delete io.github.rye0x.menuki
 ```
+
+If you used Menuki while it was called Tokki, its old settings live under another name; remove them too with `defaults delete io.github.rye0x.tokki`.
 
 Your Claude Code and Codex logins and history are not touched.
 
 ## Check it yourself
 
-Tokki is open source. Every network request is in [`Sources/Providers/`](../Sources/Providers) and [`Sources/Updates/`](../Sources/Updates), and the only saved data is in [`Sources/Accounts/`](../Sources/Accounts) and the settings pages.
+Menuki is open source. Every network request is in [`Sources/Providers/`](../Sources/Providers) and [`Sources/Updates/`](../Sources/Updates), and the only saved data is in [`Sources/Accounts/`](../Sources/Accounts) and the settings pages.

@@ -6,7 +6,7 @@ let CLAUDE_HISTORY_SUBFOLDERS = ["projects"]
 private let ASSISTANT_MARKER = Data(#""type":"assistant""#.utf8)
 private let FAST_SPEED = "fast"
 
-/// The fields Tokki reads from a Claude Code transcript line. Everything else, including the conversation, is ignored.
+/// The fields Menuki reads from a Claude Code transcript line. Everything else, including the conversation, is ignored.
 private struct TranscriptLine: Decodable {
     /// Snake-case conversion turns "ephemeral_1h_input_tokens" into "ephemeral1HInputTokens" (capital H),
     /// so the keys are spelled that way here; the lowercase spelling would never match.
