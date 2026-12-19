@@ -11,7 +11,7 @@ struct GeneralPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsPageHeader(title: "General", subtitle: "How often Tokki checks in, when it starts, and updates.")
+            SettingsPageHeader(title: "General", subtitle: "How often Menuki checks in, when it starts, and updates.")
             SettingsCard {
                 SettingsRow(title: "Refresh") {
                     Picker("Refresh", selection: $refreshMinutes) {
@@ -24,7 +24,7 @@ struct GeneralPage: View {
                     Toggle("Launch at login", isOn: $launchesAtLogin).toggleStyle(.switch).labelsHidden()
                 }
                 Divider()
-                SettingsRow(title: "Check for updates", detail: "Once a day, Tokki asks GitHub for its latest version and tells you when there's a new one.") {
+                SettingsRow(title: "Check for updates", detail: "Once a day, Menuki asks GitHub for its latest version and tells you when there's a new one.") {
                     Toggle("Check for updates", isOn: $checksForUpdates).toggleStyle(.switch).labelsHidden()
                 }
             }

@@ -15,7 +15,7 @@ struct MenuBarLabel: View {
         if let image = renderImage() {
             Image(nsImage: image).accessibilityLabel(store.menuTitle(showing: metric))
         } else {
-            Text("Tokki")
+            Text("Menuki")
         }
     }
 

@@ -28,7 +28,7 @@ struct MenuBarContent: View {
     var body: some View {
         HStack(spacing: style == .iconOnly ? 5 : 8) {
             if entries.isEmpty {
-                Text("Tokki").font(.system(size: MENU_BAR_FONT_SIZE, weight: .medium))
+                Text("Menuki").font(.system(size: MENU_BAR_FONT_SIZE, weight: .medium))
             } else if style == .iconOnly {
                 ForEach(distinctLogos) { BrandLogoView(logo: $0, size: MENU_BAR_LOGO_SIZE) }
             } else if style == .summary {

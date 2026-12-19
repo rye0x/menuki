@@ -27,7 +27,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 
 /// A heading in the sidebar and the pages listed under it.
 enum SettingsSection: String, CaseIterable, Identifiable {
-    case services, preferences, tokki
+    case services, preferences, menuki
 
     var id: String { rawValue }
 
@@ -35,7 +35,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         switch self {
         case .services: return "Services"
         case .preferences: return "Preferences"
-        case .tokki: return "Tokki"
+        case .menuki: return "Menuki"
         }
     }
 
@@ -43,7 +43,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         switch self {
         case .services: return [.accounts]
         case .preferences: return [.general, .notifications, .appearance, .menuBar]
-        case .tokki: return [.about, .privacy, .terms]
+        case .menuki: return [.about, .privacy, .terms]
         }
     }
 }
@@ -54,7 +54,7 @@ struct SettingsView: View {
     let stats: StatsStore
     @AppStorage(SETTINGS_PAGE_KEY) private var page = SettingsPage.accounts
     /// Account colors come from the theme, so the pages are rebuilt when it changes.
-    @AppStorage(THEME_KEY) private var theme = Theme.tokki
+    @AppStorage(THEME_KEY) private var theme = Theme.menuki
 
     var body: some View {
         HStack(spacing: 0) {

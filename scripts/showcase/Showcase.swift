@@ -2,7 +2,7 @@ import ImageIO
 import ScreenCaptureKit
 import SwiftUI
 
-/// Builds README demo frames from Tokki's real views in demo mode (menu bar, panel, stats popover), over a waves wallpaper,
+/// Builds README demo frames from Menuki's real views in demo mode (menu bar, panel, stats popover), over a waves wallpaper,
 /// and saves each step as a PNG with screencapture, then the Settings stills.
 /// Usage: Showcase <frames-dir> <stills-dir> --demo
 let STAGE = NSRect(x: 100, y: 100, width: 1200, height: 760)   // bottom-left screen coordinates
@@ -165,7 +165,7 @@ struct Pointer: View {
         func movePointer(_ x: CGFloat, _ y: CGFloat) { pointer.setFrameTopLeftPoint(stagePoint(x, y)); pointer.orderFrontRegardless() }
         func pause(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
 
-        // The Tokki item sits left of the clock area; find it from the strip's layout.
+        // The Menuki item sits left of the clock area; find it from the strip's layout.
         let itemX: CGFloat = 800
         movePointer(itemX - 160, 220); await pause(2.5); await capture("01-bar", out: out)
         movePointer(itemX + 4, 12); await pause(0.4); await capture("02-point", out: out)

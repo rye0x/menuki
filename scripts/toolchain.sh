@@ -8,7 +8,7 @@ DEVELOPER_DIR="$(xcode-select -p)"
 # The default SDK can be newer than the compiler (Command Line Tools ship both separately),
 # so fall back to the newest SDK that type-checks a trivial file.
 pick_sdk() {
-  if [[ -n "${TOKKI_SDK:-}" ]]; then echo "$TOKKI_SDK"; return; fi
+  if [[ -n "${MENUKI_SDK:-}" ]]; then echo "$MENUKI_SDK"; return; fi
   local probe; probe="$(mktemp -d)/probe.swift"
   echo 'import SwiftUI' > "$probe"
   local default_sdk; default_sdk="$(xcrun --show-sdk-path)"

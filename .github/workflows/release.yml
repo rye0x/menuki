@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a tag like v0.2.0 tests and builds Tokki, then opens a draft release with Tokki.dmg and Tokki.zip attached.
+# Pushing a tag like v0.2.0 tests and builds Menuki, then opens a draft release with Menuki.dmg and Menuki.zip attached.
 # Review the notes and publish the draft by hand.
 on:
   push:
@@ -41,5 +41,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" build/Tokki.dmg build/Tokki.zip \
-            --draft --title "Tokki $GITHUB_REF_NAME" --generate-notes
+          gh release create "$GITHUB_REF_NAME" build/Menuki.dmg build/Menuki.zip \
+            --draft --title "Menuki $GITHUB_REF_NAME" --generate-notes

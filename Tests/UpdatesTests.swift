@@ -1,10 +1,10 @@
 import Foundation
 import Testing
 
-/// The fields Tokki reads, in the shape GitHub's "get the latest release" endpoint returns them.
-private func releaseJSON(tag: Any, page: Any = "https://github.com/rye0x/tokki/releases/tag/v0.3.0") -> Data {
-    Data(json(["tag_name": tag, "html_url": page, "name": "Tokki", "draft": false, "prerelease": false,
-               "assets": [["name": "Tokki.dmg"]]]).utf8)
+/// The fields Menuki reads, in the shape GitHub's "get the latest release" endpoint returns them.
+private func releaseJSON(tag: Any, page: Any = "https://github.com/rye0x/menuki/releases/tag/v0.3.0") -> Data {
+    Data(json(["tag_name": tag, "html_url": page, "name": "Menuki", "draft": false, "prerelease": false,
+               "assets": [["name": "Menuki.dmg"]]]).utf8)
 }
 
 @Suite("Update check")
@@ -32,7 +32,7 @@ struct UpdateTests {
     @Test("GitHub's latest release gives the version and its page")
     func parsesRelease() throws {
         let release = try #require(parseLatestRelease(releaseJSON(tag: "v0.3.0")))
-        #expect(release == Release(version: "0.3.0", pageURL: URL(string: "https://github.com/rye0x/tokki/releases/tag/v0.3.0")!))
+        #expect(release == Release(version: "0.3.0", pageURL: URL(string: "https://github.com/rye0x/menuki/releases/tag/v0.3.0")!))
     }
 
     @Test("A reply without a usable tag or page is ignored", arguments: [

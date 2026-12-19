@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-/// Saved exactly as Tokki v0.1.0 wrote it to UserDefaults.
+/// Saved exactly as v0.1.0, then named Tokki, wrote it to UserDefaults.
 private let V0_1_0_ACCOUNTS = """
 [{"id":"6F1C2D3E-0000-4000-8000-000000000001","name":"Work","menuLabel":"W","provider":"claudeCode","configDir":"","accent":"sage","showsInMenuBar":false},\
 {"id":"6F1C2D3E-0000-4000-8000-000000000002","name":"Personal","menuLabel":"P","provider":"claudeCode","configDir":"~/.claude-personal","accent":"teal","showsInMenuBar":true}]
@@ -98,9 +98,9 @@ struct AccountIdentityTests {
     @Test("Claude Code's Keychain item: the default, and a hash of a custom folder's path")
     func claudeKeychainService() {
         #expect(account().claudeKeychainService == "Claude Code-credentials")
-        // Expected suffix from `printf '%s' /tmp/tokki-test/claude-work | shasum -a 256 | cut -c1-8`.
-        #expect(account(folder: "/tmp/tokki-test/claude-work").claudeKeychainService == "Claude Code-credentials-4aa620b4")
-        #expect(account(folder: "/tmp/tokki-test/claude-work//").claudeKeychainService == "Claude Code-credentials-4aa620b4")
+        // Expected suffix from `printf '%s' /tmp/menuki-test/claude-work | shasum -a 256 | cut -c1-8`.
+        #expect(account(folder: "/tmp/menuki-test/claude-work").claudeKeychainService == "Claude Code-credentials-f80be093")
+        #expect(account(folder: "/tmp/menuki-test/claude-work//").claudeKeychainService == "Claude Code-credentials-f80be093")
     }
 
     @Test("Default folders and login IDs per service")
@@ -108,7 +108,7 @@ struct AccountIdentityTests {
         #expect(account().folderDisplayName == "~/.claude")
         #expect(account(.codex).folderDisplayName == "~/.codex")
         #expect(account(.codex, folder: "/tmp/codex-work").loginID == "codex:/tmp/codex-work")
-        #expect(account(folder: "/tmp/tokki-test/claude-work").loginID == "Claude Code-credentials-4aa620b4")
+        #expect(account(folder: "/tmp/menuki-test/claude-work").loginID == "Claude Code-credentials-f80be093")
         #expect(account(.codex, folder: "/tmp/a").loginID != account(.codex, folder: "/tmp/b").loginID)
     }
 

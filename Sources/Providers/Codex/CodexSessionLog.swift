@@ -6,7 +6,7 @@ private let TURN_CONTEXT_MARKER = Data(#""turn_context""#.utf8)
 private let SESSION_META_MARKER = Data(#""session_meta""#.utf8)
 private let UNKNOWN_MODEL = "unknown"
 
-/// The fields Tokki reads from a Codex session log line. Field names follow the Codex CLI's own models.
+/// The fields Menuki reads from a Codex session log line. Field names follow the Codex CLI's own models.
 private struct SessionLine: Decodable {
     struct Usage: Decodable {
         let inputTokens: Int?
@@ -14,7 +14,7 @@ private struct SessionLine: Decodable {
         let outputTokens: Int?
         let totalTokens: Int?
 
-        /// OpenAI counts cached input inside input tokens; Tokki keeps them apart.
+        /// OpenAI counts cached input inside input tokens; Menuki keeps them apart.
         var breakdown: TokenBreakdown {
             let cached = cachedInputTokens ?? 0
             return TokenBreakdown(input: max((inputTokens ?? 0) - cached, 0), output: outputTokens ?? 0, cacheRead: cached)

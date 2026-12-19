@@ -12,6 +12,6 @@ mkdir -p build
 swiftc -sdk "$SDK" -swift-version 5 -parse-as-library -target "$TARGET" -D TESTING \
   -Xfrontend -disable-cross-import-overlays \
   -F "$TESTING_FRAMEWORKS" -Xlinker -rpath -Xlinker "$TESTING_FRAMEWORKS" -plugin-path "$TESTING_PLUGINS" \
-  $(app_sources) $(find Tests -name '*.swift' | sort) -o build/TokkiTests
+  $(app_sources) $(find Tests -name '*.swift' | sort) -o build/MenukiTests
 # A fixed time zone with daylight saving makes the date tests deterministic on any machine.
-TZ=America/New_York build/TokkiTests "$@"
+TZ=America/New_York build/MenukiTests "$@"

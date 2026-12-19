@@ -114,7 +114,7 @@ struct AlertTextTests {
 struct NotificationPreferencesTests {
     /// A private preferences domain per test, removed afterwards, so the real settings are never touched.
     private func withDefaults(_ body: (UserDefaults) throws -> Void) rethrows {
-        let suite = "tokki-tests-\(UUID().uuidString)"
+        let suite = "menuki-tests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         try body(defaults)

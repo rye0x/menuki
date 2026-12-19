@@ -42,8 +42,8 @@ func isUpdateCheckDue(lastCheck: Date?, now: Date = .now) -> Bool {
     return now.timeIntervalSince(lastCheck) >= UPDATE_CHECK_INTERVAL
 }
 
-/// Asks GitHub for Tokki's latest release, at most once a day, and shows a newer one in the panel and on
-/// the About page. The latest release seen is saved, so the notice survives a restart until Tokki is updated.
+/// Asks GitHub for Menuki's latest release, at most once a day, and shows a newer one in the panel and on
+/// the About page. The latest release seen is saved, so the notice survives a restart until Menuki is updated.
 @MainActor
 final class UpdateChecker: ObservableObject {
     static let shared = UpdateChecker()

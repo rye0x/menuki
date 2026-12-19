@@ -13,7 +13,7 @@ struct Camera {
 
     static let SCREEN = CGSize(width: 2400, height: 1520)
     static let FULL = Camera(x: 0, y: 0, width: SCREEN.width)
-    /// Close on the Tokki item in the menu bar. No narrower than the output's screen area, so the zoom never upscales.
+    /// Close on the Menuki item in the menu bar. No narrower than the output's screen area, so the zoom never upscales.
     static let MENU_BAR = Camera(x: 950, y: 0, width: 1300)
     /// The panel and its stats popover.
     static let PANEL = Camera(x: 680, y: 0, width: 1720)

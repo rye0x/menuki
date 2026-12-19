@@ -17,7 +17,7 @@ struct ThemeTile: View {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 6) {
                         Text(theme.title).font(.system(size: 12, weight: .semibold))
-                        if theme == .tokki { DefaultTag() }
+                        if theme == .menuki { DefaultTag() }
                     }
                     Text(theme.detail).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
                 }

@@ -5,23 +5,23 @@ let APPEARANCE_KEY = "appearance"
 let DEFAULT_APPEARANCE = AppearanceMode.dark
 
 /// A color theme: the eight account colors, and which of them the app uses as its own accent.
-/// Tokki is the default look. The others follow the published palettes of well-known open-source themes,
+/// Menuki is the default look. The others follow the published palettes of well-known open-source themes,
 /// with each slot taking the theme's color nearest in hue (yellow, green, purple, blue, pink, teal, orange, neutral).
 enum Theme: String, CaseIterable, Identifiable {
-    case tokki, catppuccin, nord, dracula, gruvbox, solarized
+    case menuki, catppuccin, nord, dracula, gruvbox, solarized
 
     var id: String { rawValue }
 
     static var current: Theme { saved() }
 
-    /// The saved theme, or Tokki when none is saved or the saved one no longer exists.
+    /// The saved theme, or Menuki when none is saved or the saved one no longer exists.
     static func saved(in defaults: UserDefaults = .standard) -> Theme {
-        defaults.string(forKey: THEME_KEY).flatMap(Theme.init) ?? .tokki
+        defaults.string(forKey: THEME_KEY).flatMap(Theme.init) ?? .menuki
     }
 
     var title: String {
         switch self {
-        case .tokki: return "Tokki"
+        case .menuki: return "Menuki"
         case .catppuccin: return "Catppuccin"
         case .nord: return "Nord"
         case .dracula: return "Dracula"
@@ -32,7 +32,7 @@ enum Theme: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .tokki: return "Soft pastels around the bunny's butter yellow"
+        case .menuki: return "Soft pastels around the bunny's butter yellow"
         case .catppuccin: return "Latte by day, Mocha by night"
         case .nord: return "Cool arctic blues and muted frost"
         case .dracula: return "Vivid neon on deep purple"
@@ -44,7 +44,7 @@ enum Theme: String, CaseIterable, Identifiable {
     /// The slot the app uses for its own highlights, such as the selected style's outline.
     var accent: AccentColor {
         switch self {
-        case .tokki: return .butter
+        case .menuki: return .butter
         case .catppuccin: return .lavender
         case .nord: return .mint
         case .dracula: return .rose
@@ -56,7 +56,7 @@ enum Theme: String, CaseIterable, Identifiable {
     /// Light-mode and dark-mode hex values for each slot.
     func hex(for slot: AccentColor) -> (light: UInt32, dark: UInt32) {
         switch self {
-        case .tokki: return Self.TOKKI[slot]!
+        case .menuki: return Self.MENUKI[slot]!
         case .catppuccin: return Self.CATPPUCCIN[slot]!
         case .nord: return Self.NORD[slot]!
         case .dracula: return Self.DRACULA[slot]!
@@ -70,7 +70,7 @@ enum Theme: String, CaseIterable, Identifiable {
         return Color(light: hex.light, dark: hex.dark)
     }
 
-    private static let TOKKI: [AccentColor: (light: UInt32, dark: UInt32)] = [
+    private static let MENUKI: [AccentColor: (light: UInt32, dark: UInt32)] = [
         .butter: (0xE9B730, 0xF7C948), .sage: (0x7FA872, 0x9FC892), .lavender: (0x8E87E6, 0xADA8FF),
         .sky: (0x5EA9BE, 0x85D1DB), .rose: (0xE58AA2, 0xF6A9BC), .mint: (0x5BB896, 0x86D9BA),
         .sand: (0xBF9C6B, 0xD9BC8E), .charcoal: (0x3A3A3C, 0xD8D8DC),
@@ -107,7 +107,7 @@ enum Theme: String, CaseIterable, Identifiable {
     ]
 }
 
-/// Light or dark for Tokki's own windows, or follow the system. New installs start in Dark.
+/// Light or dark for Menuki's own windows, or follow the system. New installs start in Dark.
 enum AppearanceMode: String, CaseIterable, Identifiable {
     case system, light, dark
 

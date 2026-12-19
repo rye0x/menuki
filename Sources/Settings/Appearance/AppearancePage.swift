@@ -4,11 +4,11 @@ let THEME_COLUMNS = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), s
 
 struct AppearancePage: View {
     @AppStorage(APPEARANCE_KEY) private var mode = DEFAULT_APPEARANCE
-    @AppStorage(THEME_KEY) private var theme = Theme.tokki
+    @AppStorage(THEME_KEY) private var theme = Theme.menuki
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SettingsPageHeader(title: "Appearance", subtitle: "Light or dark, and the colors Tokki uses.")
+            SettingsPageHeader(title: "Appearance", subtitle: "Light or dark, and the colors Menuki uses.")
             SettingsCard {
                 SettingsRow(title: "Mode") {
                     Picker("Mode", selection: $mode) {

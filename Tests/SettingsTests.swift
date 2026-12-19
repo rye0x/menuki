@@ -12,7 +12,7 @@ struct SettingsSidebarTests {
 
     @Test("Headings and page titles are set and unique")
     func titles() {
-        #expect(SettingsSection.allCases.map(\.title) == ["Services", "Preferences", "Tokki"])
+        #expect(SettingsSection.allCases.map(\.title) == ["Services", "Preferences", "Menuki"])
         // A heading never repeats the name of a page under it.
         #expect(SettingsSection.allCases.allSatisfy { section in !section.pages.map(\.title).contains(section.title) })
         #expect(Set(SettingsPage.allCases.map(\.title)).count == SettingsPage.allCases.count)
