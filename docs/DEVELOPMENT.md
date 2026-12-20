@@ -40,7 +40,7 @@ Rules the suite follows:
 
 ## CI and releases
 
-- **`.github/workflows/ci.yml`** runs on every pull request and every push to `main`: the tests, the build, the DMG and zip packaging, and `scripts/verify-package.sh`, which mounts the DMG and unpacks the zip to check the app inside (version, signature, icon, logos). The DMG is kept for 7 days as a download on the run's page, so a PR's build can be tried before merging.
+- **`.github/workflows/ci.yml`** runs on every pull request and every push to `main`: the tests, the build, the DMG and zip packaging, and `scripts/verify-package.sh`, which mounts the DMG and unpacks the zip to check the app inside (version, signature, icon, logos, sounds). The DMG is kept for 7 days as a download on the run's page, so a PR's build can be tried before merging.
 - GitHub Actions is free for public repositories, macOS runners included.
 - **`.github/workflows/release.yml`** runs when a `v*` tag is pushed. It checks the tag matches `CFBundleShortVersionString` in `Resources/Info.plist`, tests, builds, packages and opens a **draft** release with `Menuki.dmg` and `Menuki.zip`. Review the notes and publish it by hand.
 
@@ -61,7 +61,7 @@ Sources/
   App/            entry point and demo data
   Accounts/       account settings, providers, login folders, saved accounts
   Usage/          usage models and the refresh store
-  Notifications/  when to alert, the notification text, sounds and posting
+  Notifications/  when to alert, the notification text, the sound library and posting
   Updates/        the daily check for a newer release on GitHub
   Providers/      one folder per service: login, usage request, local history format
   Stats/          7-day stats, pricing, and the history file reader
@@ -70,10 +70,10 @@ Sources/
   Settings/       the Settings window, one folder per page
   DesignSystem/   colors, themes, logos and shared views
   Shared/         formatting and links
-Resources/        bundled into the app: Info.plist, icon, provider logos
+Resources/        bundled into the app: Info.plist, icon, provider logos, notification sounds
 Tests/            Swift Testing suites and fixtures
 docs/             this guide, the roadmap, README images
-scripts/          build.sh, test.sh, the toolchain helper they share, and showcase/ for the README demo
+scripts/          build.sh, test.sh, the toolchain helper they share, showcase/ for the README demo, sounds/ for the notification sounds
 .github/          CI and release workflows
 ```
 

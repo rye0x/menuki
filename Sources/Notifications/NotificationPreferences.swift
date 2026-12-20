@@ -9,13 +9,18 @@ let NOTIFICATION_SOUND_KEY = "notificationSound"
 
 let WARN_AT_CHOICES = [50, 75, 90]
 let DEFAULT_WARN_AT_PERCENT = 90
-let DEFAULT_NOTIFICATION_SOUND = "Glass"
+/// A little voice saying "Menuki!". New installs start with it, so an alert sounds like Menuki itself.
+let DEFAULT_NOTIFICATION_SOUND = "Menuki"
 /// The sound name that plays nothing.
 let SILENT_SOUND = "None"
+/// Menuki's own sounds, in Resources/Sounds: the voice comes from scripts/sounds/make-voice.py,
+/// the others from scripts/sounds/make-sounds.py.
+let MENUKI_SOUNDS = ["Menuki", "Thock", "Crisp", "Woodblock"]
 /// The sounds that ship with every Mac, in /System/Library/Sounds.
 let SYSTEM_SOUNDS = ["Basso", "Blow", "Bottle", "Frog", "Funk", "Glass", "Hero", "Morse",
                      "Ping", "Pop", "Purr", "Sosumi", "Submarine", "Tink"]
-let SOUND_CHOICES = [SILENT_SOUND] + SYSTEM_SOUNDS
+/// Every sound Menuki offers on any Mac. Sounds the user adds come on top: see SoundLibrary.
+let SOUND_CHOICES = [SILENT_SOUND] + MENUKI_SOUNDS + SYSTEM_SOUNDS
 
 /// When to say a limit has refilled, that is, reset so its tokens are back.
 enum RefillAlert: String, CaseIterable, Identifiable, Codable {
@@ -48,7 +53,8 @@ struct NotificationPreferences: Equatable {
     var refill = RefillAlert.afterCloseCall
     var sound = DEFAULT_NOTIFICATION_SOUND
 
-    static func load(from defaults: UserDefaults = .standard) -> NotificationPreferences {
+    static func load(from defaults: UserDefaults = .standard,
+                     knows isKnown: (String) -> Bool = SoundLibrary.shared.contains) -> NotificationPreferences {
         var preferences = NotificationPreferences()
         if let isEnabled = defaults.object(forKey: NOTIFICATIONS_ENABLED_KEY) as? Bool { preferences.isEnabled = isEnabled }
         if let warnAt = defaults.object(forKey: NOTIFY_WARN_AT_KEY) as? Int, WARN_AT_CHOICES.contains(warnAt) {
@@ -59,7 +65,7 @@ struct NotificationPreferences: Equatable {
         } else if let notifiedResets = defaults.object(forKey: LEGACY_NOTIFY_RESETS_KEY) as? Bool {
             preferences.refill = notifiedResets ? .afterCloseCall : .off
         }
-        if let sound = defaults.string(forKey: NOTIFICATION_SOUND_KEY), SOUND_CHOICES.contains(sound) { preferences.sound = sound }
+        if let sound = defaults.string(forKey: NOTIFICATION_SOUND_KEY), isKnown(sound) { preferences.sound = sound }
         return preferences
     }
 
@@ -68,13 +74,12 @@ struct NotificationPreferences: Equatable {
     }
 
     /// The account's own sound when it has one this Mac knows, otherwise the default.
-    func sound(for account: AccountConfig) -> String {
-        guard let own = account.notificationSound, SOUND_CHOICES.contains(own) else { return sound }
+    func sound(for account: AccountConfig, knows isKnown: (String) -> Bool = SoundLibrary.shared.contains) -> String {
+        guard let own = account.notificationSound, isKnown(own) else { return sound }
         return own
     }
 }
 
-func playSound(named name: String) {
-    guard name != SILENT_SOUND else { return }
-    NSSound(named: NSSound.Name(name))?.play()
+@MainActor func playSound(named name: String) {
+    SoundLibrary.shared.play(name)
 }

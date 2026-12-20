@@ -17,8 +17,11 @@ check_app() {
   for logo in claude openai; do
     [[ -f "$app/Contents/Resources/Logos/$logo.svg" ]] || fail "$where: $logo logo missing"
   done
+  for sound in Menuki Thock Crisp Woodblock; do
+    [[ -f "$app/Contents/Resources/Sounds/$sound.wav" ]] || fail "$where: $sound sound missing"
+  done
   codesign --verify --deep "$app" || fail "$where: signature doesn't verify"
-  echo "✔ $where: Menuki $version, signed, with icon and logos"
+  echo "✔ $where: Menuki $version, signed, with icon, logos and sounds"
 }
 
 [[ -f build/Menuki.dmg ]] || fail "build/Menuki.dmg not found; run ./scripts/package.sh"
