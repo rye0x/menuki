@@ -89,7 +89,7 @@ Needs macOS 14 or later on an Apple Silicon Mac. On first launch Menuki adds eve
 
 Signed in to a different account, or added a login folder? Click **Refresh** in **Settings → Accounts**. Menuki rereads every login and checks usage again, no restart needed.
 
-Still stuck? [Open an issue](https://github.com/rye0x/menuki/issues).
+Still stuck? The [wiki](https://github.com/rye0x/menuki/wiki) has more guides and answers, or [open an issue](https://github.com/rye0x/menuki/issues).
 
 ## Settings
 
@@ -124,6 +124,6 @@ Menuki is free and made in spare time. If it saves you from a surprise rate limi
 
 ## Free and open source
 
-Menuki is free under the [MIT License](LICENSE). [Terms of use](docs/TERMS.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](docs/DEVELOPMENT.md) · [Report a problem](https://github.com/rye0x/menuki/issues)
+Menuki is free under the [MIT License](LICENSE). [Wiki](https://github.com/rye0x/menuki/wiki) · [Terms of use](docs/TERMS.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](docs/DEVELOPMENT.md) · [Report a problem](https://github.com/rye0x/menuki/issues)
 
 <sub>Unofficial. Not affiliated with or endorsed by Anthropic, OpenAI or any other provider. Product names and logos belong to their owners.</sub>
