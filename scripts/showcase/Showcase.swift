@@ -173,11 +173,13 @@ struct Pointer: View {
         let panelView = UsagePanel(store: usage, accounts: accounts, stats: stats)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         let size = NSHostingView(rootView: panelView).fittingSize
-        let panel = window(NSRect(x: STAGE.minX + itemX - 132, y: STAGE.maxY - BAR_HEIGHT - 6 - size.height, width: 264, height: size.height), panelView)
+        let panelX = itemX - PANEL_WIDTH / 2
+        let panel = window(NSRect(x: STAGE.minX + panelX, y: STAGE.maxY - BAR_HEIGHT - 6 - size.height, width: PANEL_WIDTH, height: size.height), panelView)
         panel.orderFrontRegardless()
         await pause(1.2); await capture("03-panel", out: out)
 
-        movePointer(itemX - 132 + 170, 216); await pause(0.4); await capture("04-hover", out: out)
+        // Over the first account's "7 days" row, which sits about 173 points below the panel's top.
+        movePointer(panelX + 160, BAR_HEIGHT + 6 + 173); await pause(0.4); await capture("04-hover", out: out)
         NotificationCenter.default.post(name: Demo.SHOW_STATS, object: true)
         await pause(1.2); await capture("05-stats", out: out)
         print("frames saved")
