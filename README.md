@@ -30,7 +30,7 @@
 - **Know when they reset.** Click for every limit and the time it resets.
 - **See your week.** Hover an account for tokens, favorite model and an estimated cost.
 - **Stay up to date.** Menuki tells you when a new version is out, with a link to download it.
-- **Get a heads-up.** A notification when a limit nears its end, hits it, or refills. Choose when refills notify you and which sound plays, for every account or each one.
+- **Get a heads-up.** A notification when a limit nears its end, hits it, or refills, with a little "minuuukii!" call by default. Choose when refills notify you and which sound plays, from Menuki's own, the Mac's, or one you add, for every account or each one.
 - **Make it yours.** Eleven menu bar styles, six color themes, dark or light.
 
 Works with **Claude Code** and **Codex (ChatGPT)** on macOS. More services, and native **Windows** and **Linux** versions, are on the [roadmap](docs/ROADMAP.md).

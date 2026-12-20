@@ -9,26 +9,26 @@ struct MeterRow: View {
     var body: some View {
         VStack(spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(window.title).foregroundStyle(.secondary)
+                Text(panelLimitTitle(window.title))
                 Spacer(minLength: 4)
                 if let reset = shortResetText(window.resetsAt) {
-                    Text(reset).font(.system(size: 10)).foregroundStyle(.tertiary)
+                    Text(reset).font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Text("\(Int(window.percent.rounded()))%")
                     .fontWeight(.semibold)
                     .foregroundStyle(window.percent >= 75 ? color : .primary)
-                    .frame(minWidth: 30, alignment: .trailing)
+                    .frame(minWidth: 32, alignment: .trailing)
             }
-            .font(.system(size: 11.5))
+            .font(.system(size: 12))
             .monospacedDigit()
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.primary.opacity(0.08))
+                    Capsule().fill(.white.opacity(0.14))
                     Capsule().fill(color)
                         .frame(width: max(6, geo.size.width * min(max(window.percent, 0), 100) / 100))
                 }
             }
-            .frame(height: 6)
+            .frame(height: 4)
         }
         .help(window.resetsAt.map { "Resets \($0.formatted(date: .abbreviated, time: .shortened))" } ?? "")
         .accessibilityElement(children: .combine)

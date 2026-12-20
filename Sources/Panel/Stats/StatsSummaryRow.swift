@@ -6,7 +6,7 @@ let STATS_HOVER_DELAY: Duration = .milliseconds(300)
 /// Grace period to move the pointer from the row into the details.
 let STATS_LEAVE_DELAY: Duration = .milliseconds(250)
 
-/// Always-visible line at the bottom of an account card: the week's tokens and estimated cost.
+/// Always-visible line at the bottom of an account's section: the week's tokens and estimated cost.
 /// Hovering it opens the details to the right of the panel; clicking does the same.
 struct StatsSummaryRow: View {
     let account: AccountConfig
@@ -34,34 +34,34 @@ struct StatsSummaryRow: View {
 
     private var row: some View {
         HStack(spacing: 6) {
-            Image(systemName: "chart.bar.fill").font(.system(size: 9.5)).foregroundStyle(.secondary)
             Text("\(STATS_DAYS) days").foregroundStyle(.secondary)
             Spacer(minLength: 4)
-            Text(summary).fontWeight(.medium).lineLimit(1)
+            Text(summary).fontWeight(.medium).lineLimit(1).minimumScaleFactor(0.85)
             Image(systemName: "chevron.right")
-                .font(.system(size: 8.5, weight: .bold)).foregroundStyle(.tertiary)
+                .font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
                 .opacity(hasDetails ? 1 : 0)
         }
-        .font(.system(size: 10.5))
+        .font(.system(size: 11.5))
         .monospacedDigit()
-        .padding(.horizontal, 7).padding(.vertical, 5)
-        .background(isPresented ? GLASS_INSET_FILL_ACTIVE : GLASS_INSET_FILL, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .padding(.horizontal, PANEL_ROW_INSET).frame(height: PANEL_ROW_HEIGHT)
+        .menuRowHighlight(isPresented || (isOverRow && hasDetails))
         .contentShape(Rectangle())
     }
 
     @ViewBuilder private var details: some View {
         if let stats {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 6) {
-                    AccountBadge(account: account, size: 16)
-                    Text(account.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(account.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     Spacer()
-                    Text(summary).font(.system(size: 10.5, weight: .medium)).foregroundStyle(.secondary)
+                    Text(summary).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                 }
                 StatsDetail(stats: stats, tint: account.tint)
             }
             .padding(14)
             .frame(width: STATS_POPOVER_WIDTH)
+            .background(PopoverGlass())
+            .environment(\.colorScheme, .dark)
             .onHover { isOverDetails = $0; scheduleUpdate() }
         }
     }

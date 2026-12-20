@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 let NOTIFICATION_SETTINGS_URL = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!
 
@@ -33,18 +34,19 @@ struct NotificationsPage: View {
             Picker("Warn at", selection: $warnAtPercent) {
                 ForEach(WARN_AT_CHOICES, id: \.self) { Text("\($0)%").tag($0) }
             }
-            .pickerStyle(.segmented).labelsHidden().fixedSize()
+            .pickerStyle(.segmented).labelsHidden().frame(width: SETTINGS_CONTROL_WIDTH)
         }
         Divider()
         SettingsRow(title: "When usage refills", detail: "A limit resets and its tokens are back. A close call means it had passed the warning line.") {
             Picker("When usage refills", selection: $refill) {
                 ForEach(RefillAlert.allCases) { Text($0.title).tag($0) }
             }
-            .labelsHidden().fixedSize()
+            .labelsHidden().frame(width: SETTINGS_CONTROL_WIDTH)
         }
         Divider()
         SettingsRow(title: "Sound", detail: "Every account uses this unless you pick its own below.") {
-            SoundPicker(title: "Sound", selection: $defaultSound)
+            SoundMenu(selection: Binding(get: { defaultSound }, set: { if let sound = $0 { defaultSound = sound } }),
+                      defaultSound: nil)
         }
     }
 
@@ -64,7 +66,7 @@ struct NotificationsPage: View {
                     AccountRefillPicker(selection: binding(\.refillAlert, for: account.id), defaultRefill: refill)
                 }
                 accountField("Sound") {
-                    AccountSoundPicker(selection: binding(\.notificationSound, for: account.id), defaultSound: defaultSound)
+                    SoundMenu(selection: binding(\.notificationSound, for: account.id), defaultSound: defaultSound)
                 }
             }
         }
@@ -96,23 +98,6 @@ struct NotificationsPage: View {
     }
 }
 
-/// A sound menu with a button to hear the choice. Choosing a sound also plays it.
-struct SoundPicker: View {
-    let title: String
-    @Binding var selection: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Picker(title, selection: $selection) {
-                ForEach(SOUND_CHOICES, id: \.self) { Text($0).tag($0) }
-            }
-            .labelsHidden().fixedSize()
-            PreviewSoundButton(sound: selection)
-        }
-        .onChange(of: selection) { _, sound in playSound(named: sound) }
-    }
-}
-
 /// Lines the per-account controls up under the account's name, past its badge.
 let ACCOUNT_FIELD_INDENT: CGFloat = 32
 
@@ -127,26 +112,78 @@ struct AccountRefillPicker: View {
             Divider()
             ForEach(RefillAlert.allCases) { Text($0.title).tag(RefillAlert?.some($0)) }
         }
-        .labelsHidden().fixedSize()
+        .labelsHidden().frame(width: SETTINGS_CONTROL_WIDTH)
     }
 }
 
-/// Like SoundPicker, with "Default" first: nil follows the default sound.
-struct AccountSoundPicker: View {
+/// Every menu on the page has this width, so they line up in one column.
+let SETTINGS_CONTROL_WIDTH: CGFloat = 220
+private let DEFAULT_SOUND_TAG = "\u{0}default"
+private let ADD_SOUND_TAG = "\u{0}add"
+
+/// The sound menu: Menuki's sounds, the Mac's, the user's own, and "Add Sound…" to pick a file.
+/// With `defaultSound`, "Default" comes first and stands for nil. Choosing a sound plays it,
+/// and the speaker button plays it again.
+struct SoundMenu: View {
     @Binding var selection: String?
-    let defaultSound: String
+    let defaultSound: String?
+    @ObservedObject private var library = SoundLibrary.shared
+    @State private var importError: String?
+
+    private var sound: String { selection ?? defaultSound ?? DEFAULT_NOTIFICATION_SOUND }
 
     var body: some View {
         HStack(spacing: 6) {
-            Picker("Sound", selection: $selection) {
-                Text("Default (\(defaultSound))").tag(String?.none)
+            PreviewSoundButton(sound: sound)
+            Picker("Sound", selection: menuSelection) {
+                if let defaultSound {
+                    Text("Default (\(defaultSound))").tag(DEFAULT_SOUND_TAG)
+                    Divider()
+                }
+                Text(SILENT_SOUND).tag(SILENT_SOUND)
+                Section("Menuki") { ForEach(MENUKI_SOUNDS, id: \.self) { Text($0).tag($0) } }
+                Section("Mac") { ForEach(SYSTEM_SOUNDS, id: \.self) { Text($0).tag($0) } }
+                if !library.customSounds.isEmpty {
+                    Section("Yours") { ForEach(library.customSounds, id: \.self) { Text($0).tag($0) } }
+                }
                 Divider()
-                ForEach(SOUND_CHOICES, id: \.self) { Text($0).tag(String?.some($0)) }
+                Text("Add Sound…").tag(ADD_SOUND_TAG)
             }
-            .labelsHidden().fixedSize()
-            PreviewSoundButton(sound: selection ?? defaultSound)
+            .labelsHidden().frame(width: SETTINGS_CONTROL_WIDTH)
         }
-        .onChange(of: selection) { _, sound in playSound(named: sound ?? defaultSound) }
+        .alert("Couldn't add that sound", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(importError ?? "")
+        }
+    }
+
+    private var menuSelection: Binding<String> {
+        Binding(
+            get: { selection ?? (defaultSound == nil ? DEFAULT_NOTIFICATION_SOUND : DEFAULT_SOUND_TAG) },
+            set: { choice in
+                switch choice {
+                case ADD_SOUND_TAG: DispatchQueue.main.async { addSound() }
+                case DEFAULT_SOUND_TAG: selection = nil; playSound(named: sound)
+                default: selection = choice; playSound(named: choice)
+                }
+            })
+    }
+
+    /// Asks for a sound file, copies it into Menuki's folder and selects it.
+    private func addSound() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.audio]
+        panel.message = "Choose a short sound for Menuki's notifications."
+        panel.prompt = "Add Sound"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let name = try library.add(from: url)
+            selection = name
+            playSound(named: name)
+        } catch {
+            importError = error.localizedDescription
+        }
     }
 }
 

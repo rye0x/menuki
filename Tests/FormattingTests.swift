@@ -11,6 +11,15 @@ struct FormattingTests {
         #expect(modelDisplayName(id) == name)
     }
 
+    @Test("The panel drops \"Current\" from limit names and moves the model after a dot", arguments: [
+        ("Current session", "Session"), ("Current week", "Week"),
+        ("Current week (Opus)", "Week · Opus"), ("Current week (Sonnet)", "Week · Sonnet"),
+        ("1-day window", "1-day window"), ("Monthly (Pro)", "Monthly · Pro"), ("(odd)", "(odd)"), ("", ""),
+    ])
+    func panelLimitTitles(title: String, short: String) {
+        #expect(panelLimitTitle(title) == short)
+    }
+
     @Test("Percentages round to whole numbers; no data shows a dash")
     func percentages() {
         #expect(percentText(nil) == "–")

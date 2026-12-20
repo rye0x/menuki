@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 
 private func window(_ id: String, _ percent: Double, title: String = "Current week", resetsAt: Date? = nil) -> UsageWindow {
@@ -120,11 +120,11 @@ struct NotificationPreferencesTests {
         try body(defaults)
     }
 
-    @Test("Nothing saved yet: on, warn at 90%, refills after a close call, Glass")
+    @Test("Nothing saved yet: on, warn at 90%, refills after a close call, the Menuki voice")
     func defaults() {
         withDefaults { defaults in
             #expect(NotificationPreferences.load(from: defaults) == NotificationPreferences(isEnabled: true, warnAtPercent: 90,
-                                                                                            refill: .afterCloseCall, sound: "Glass"))
+                                                                                            refill: .afterCloseCall, sound: "Menuki"))
         }
     }
 
@@ -148,7 +148,7 @@ struct NotificationPreferencesTests {
             defaults.set("yes", forKey: NOTIFICATIONS_ENABLED_KEY)
             let preferences = NotificationPreferences.load(from: defaults)
             #expect(preferences.warnAtPercent == 90)
-            #expect(preferences.sound == "Glass")
+            #expect(preferences.sound == "Menuki")
             #expect(preferences.isEnabled)
         }
     }
@@ -192,12 +192,96 @@ struct NotificationPreferencesTests {
         #expect(preferences.sound(for: account) == expected)
     }
 
-    @Test("Every offered sound ships with macOS")
+    @Test("Every offered sound exists: the Mac's ship with macOS, Menuki's are in Resources/Sounds")
     func soundsExist() {
         for sound in SYSTEM_SOUNDS {
             #expect(FileManager.default.fileExists(atPath: "/System/Library/Sounds/\(sound).aiff"), "\(sound)")
         }
+        for sound in MENUKI_SOUNDS {
+            let file = URL(fileURLWithPath: "Resources/Sounds/\(sound).wav")
+            #expect(NSSound(contentsOf: file, byReference: true) != nil, "\(sound)")
+        }
         #expect(SOUND_CHOICES.first == SILENT_SOUND)
-        #expect(SOUND_CHOICES.contains(DEFAULT_NOTIFICATION_SOUND))
+        #expect(DEFAULT_NOTIFICATION_SOUND == "Menuki")
+        #expect(MENUKI_SOUNDS.contains(DEFAULT_NOTIFICATION_SOUND))
+    }
+
+    @Test("A saved sound the user added loads; one whose file is gone falls back to the default")
+    func savedCustomSound() {
+        withDefaults { defaults in
+            defaults.set("Mechanical", forKey: NOTIFICATION_SOUND_KEY)
+            #expect(NotificationPreferences.load(from: defaults, knows: { $0 == "Mechanical" }).sound == "Mechanical")
+            #expect(NotificationPreferences.load(from: defaults, knows: { _ in false }).sound == "Menuki")
+        }
+    }
+}
+
+@Suite("Your own sounds")
+struct SoundLibraryTests {
+    /// A real, playable WAV file: `seconds` of silence at 8 kHz, 16-bit mono.
+    private func wav(_ name: String, seconds: Double = 0.2, in folder: TempFolder) throws -> URL {
+        let samples = Int(8_000 * seconds)
+        var data = Data()
+        func append<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
+        data.append(contentsOf: Array("RIFF".utf8)); append(UInt32(36 + samples * 2))
+        data.append(contentsOf: Array("WAVEfmt ".utf8)); append(UInt32(16)); append(UInt16(1)); append(UInt16(1))
+        append(UInt32(8_000)); append(UInt32(16_000)); append(UInt16(2)); append(UInt16(16))
+        data.append(contentsOf: Array("data".utf8)); append(UInt32(samples * 2))
+        data.append(Data(count: samples * 2))
+        let file = folder.url.appendingPathComponent("picked/\(name)")
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: file)
+        return file
+    }
+
+    @Test("An added sound is copied in, listed under its file's name, and offered after the built-in ones")
+    func addSound() throws {
+        let folder = try TempFolder()
+        let library = SoundLibrary(folder: folder.url.appendingPathComponent("Sounds"))
+        let name = try library.add(from: try wav("Mechanical.wav", in: folder))
+        #expect(name == "Mechanical")
+        #expect(library.customSounds == ["Mechanical"])
+        #expect(library.contains("Mechanical"))
+        #expect(library.choices == SOUND_CHOICES + ["Mechanical"])
+        #expect(FileManager.default.fileExists(atPath: folder.url.appendingPathComponent("Sounds/Mechanical.wav").path))
+        #expect(SoundLibrary(folder: folder.url.appendingPathComponent("Sounds")).customSounds == ["Mechanical"])
+    }
+
+    @Test("A name that's taken gets a number, so no sound is replaced", arguments: [
+        ("Glass.wav", "Glass 2"), ("Thock.wav", "Thock 2"), ("None.wav", "None 2"), ("Menuki.wav", "Menuki 2"),
+    ])
+    func takenNames(file: String, expected: String) throws {
+        let folder = try TempFolder()
+        let library = SoundLibrary(folder: folder.url.appendingPathComponent("Sounds"))
+        #expect(try library.add(from: try wav(file, in: folder)) == expected)
+    }
+
+    @Test("Adding the same file twice keeps both")
+    func sameFileTwice() throws {
+        let folder = try TempFolder()
+        let library = SoundLibrary(folder: folder.url.appendingPathComponent("Sounds"))
+        let file = try wav("Beep.wav", in: folder)
+        #expect(try library.add(from: file) == "Beep")
+        #expect(try library.add(from: file) == "Beep 2")
+        #expect(library.customSounds == ["Beep", "Beep 2"])
+    }
+
+    @Test("Files that aren't sounds are refused, and nothing is copied")
+    func notAudio() throws {
+        let folder = try TempFolder()
+        let library = SoundLibrary(folder: folder.url.appendingPathComponent("Sounds"))
+        let text = try folder.write("not a sound", to: "picked/notes.wav")
+        #expect(throws: SoundImportError.notAudio) { try library.add(from: text) }
+        let image = try folder.write("still not a sound", to: "picked/photo.png")
+        #expect(throws: SoundImportError.notAudio) { try library.add(from: image) }
+        #expect(library.customSounds.isEmpty)
+    }
+
+    @Test("Sounds longer than 10 seconds are refused, with their length in the message")
+    func tooLong() throws {
+        let folder = try TempFolder()
+        let library = SoundLibrary(folder: folder.url.appendingPathComponent("Sounds"))
+        #expect(throws: SoundImportError.tooLong(seconds: 12)) { try library.add(from: try wav("Song.wav", seconds: 11.5, in: folder)) }
+        #expect(try library.add(from: try wav("Short.wav", seconds: 10, in: folder)) == "Short")
     }
 }
