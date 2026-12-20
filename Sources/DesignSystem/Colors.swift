@@ -72,6 +72,3 @@ extension Color {
 let PAGE_BACKGROUND = Color(lightColor: .white, darkColor: .clear)
 let GLASS_CARD_FILL = Color(lightColor: .black.withAlphaComponent(0.04), darkColor: .white.withAlphaComponent(0.07))
 let GLASS_CARD_STROKE = Color(lightColor: .clear, darkColor: .white.withAlphaComponent(0.08))
-/// Small fills inside a card (tags, rows): white on the gray cards in light mode, a lift in dark mode.
-let GLASS_INSET_FILL = Color(lightColor: .white.withAlphaComponent(0.9), darkColor: .white.withAlphaComponent(0.06))
-let GLASS_INSET_FILL_ACTIVE = Color(lightColor: .white, darkColor: .white.withAlphaComponent(0.12))

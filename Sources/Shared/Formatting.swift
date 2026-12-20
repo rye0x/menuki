@@ -52,3 +52,15 @@ func parseDate(_ value: Any?) -> Date? {
     formatter.formatOptions = [.withInternetDateTime]
     return formatter.date(from: text)
 }
+
+/// A limit's name, shortened for the panel: "Current week (Opus)" reads "Week · Opus".
+/// Every limit shown is the current one, so "Current" adds nothing there. Notifications keep the full name.
+func panelLimitTitle(_ title: String) -> String {
+    var name = title.hasPrefix("Current ") ? String(title.dropFirst("Current ".count)) : title
+    name = name.prefix(1).uppercased() + name.dropFirst()
+    if name.hasSuffix(")"), let open = name.lastIndex(of: "("), open > name.startIndex {
+        let detail = name[name.index(after: open)..<name.index(before: name.endIndex)]
+        name = name[..<open].trimmingCharacters(in: .whitespaces) + " · " + detail
+    }
+    return name
+}
