@@ -13,7 +13,7 @@ struct UsagePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            if let release = updates.newerRelease { UpdateBanner(release: release) }
+            if updates.newerRelease != nil { UpdateBanner(updates: updates) }
             if accounts.accounts.isEmpty {
                 PanelDivider()
                 notice("No accounts yet.") {
@@ -128,19 +128,28 @@ struct UsagePanel: View {
 }
 
 /// Shown under the header when GitHub has a newer Menuki: a menu row, like the rest of the panel.
+/// A newer Menuki, with the next step: download it, or open the installer once it's in Downloads.
 struct UpdateBanner: View {
-    let release: Release
+    @ObservedObject var updates: UpdateChecker
 
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "arrow.down.circle.fill").foregroundStyle(themeAccent)
-            Text("Menuki \(release.version) is available")
+            Text("Menuki \(updates.newerRelease?.version ?? "") is available")
             Spacer(minLength: 4)
-            Link("Download", destination: release.pageURL).fontWeight(.medium)
+            action.fontWeight(.medium)
         }
         .font(.system(size: 12))
         .padding(.horizontal, PANEL_ROW_INSET)
         .frame(height: PANEL_ROW_HEIGHT)
+    }
+
+    @ViewBuilder private var action: some View {
+        switch updates.status {
+        case .downloading: ProgressView().controlSize(.mini)
+        case .downloaded: Button("Install") { updates.openInstaller() }.buttonStyle(.link)
+        default: Button("Download") { Task { await updates.download() } }.buttonStyle(.link)
+        }
     }
 }
 
