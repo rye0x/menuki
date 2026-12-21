@@ -41,18 +41,6 @@ struct PanelGlassEdge: View {
     }
 }
 
-/// The same frost for a popover from the panel, such as the 7-day details. The popover keeps
-/// its own shape and arrow; this replaces only its fill.
-struct PopoverGlass: View {
-    var body: some View {
-        ZStack {
-            VibrancyBackground(material: .hudWindow)
-            GLASS_TINT
-        }
-        .ignoresSafeArea()
-    }
-}
-
 extension View {
     /// The macOS menu highlight behind a row: a soft white fill that appears the moment the pointer arrives.
     func menuRowHighlight(_ isOn: Bool) -> some View {

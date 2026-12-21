@@ -2,17 +2,28 @@ import SwiftUI
 
 /// One account in the panel, laid out like a macOS menu section: a gray title line, the limits,
 /// then the week's stats row. No box around it; dividers between sections do the grouping.
+/// The week's details open beside the whole section, their title level with the account's.
 struct AccountSection: View {
     let account: AccountConfig
     let state: AccountState?
     @ObservedObject var stats: StatsStore
+    @StateObject private var hover = StatsHover()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             title
             limits.padding(.horizontal, PANEL_ROW_INSET)
             StatsSummaryRow(account: account, stats: stats.stats[account.id],
-                            isLoading: stats.loading.contains(account.id))
+                            isLoading: stats.loading.contains(account.id), hover: hover)
+        }
+        .background(details)
+    }
+
+    @ViewBuilder private var details: some View {
+        if let weekStats = stats.stats[account.id], weekStats.replyCount > 0 {
+            SidePanel(isPresented: $hover.isPresented, raisedBy: STATS_DETAILS_PADDING, onHover: hover.pointerOnDetails) {
+                StatsDetailsCard(account: account, stats: weekStats)
+            }
         }
     }
 

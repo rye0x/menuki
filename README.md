@@ -53,29 +53,22 @@ Needs macOS 14 or later on an Apple Silicon Mac. On first launch Menuki adds eve
 
 ## Setup
 
-### Claude Code
+Install [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://github.com/openai/codex), open Menuki, and it finds every login already on your Mac.
 
-1. **Sign in to Claude Code.** Run `claude` in Terminal and log in with `/login`. Menuki reuses that login and never asks for your password.
-2. **Allow Keychain access.** The first time Menuki checks your usage, macOS asks whether `security` may use "Claude Code-credentials". Enter your Mac password and click **Always Allow**.
-3. **More Claude accounts (optional).** Give each account its own Claude Code folder with a shortcut in `~/.zshrc`:
+To add an account, open **Settings → Accounts → Add Account**. It's a guide: Menuki shows each command with a **Copy** button, **Open Terminal** opens Terminal, and you paste and run the commands yourself. Menuki never runs anything for you.
 
-   ```sh
-   alias claude-work='CLAUDE_CONFIG_DIR=$HOME/.claude-work claude'
-   ```
-
-   Run `claude-work` and log in with the other account. Then in Menuki open **Settings → Accounts**, click **Add Account** and pick `~/.claude-work` as its login. Menuki shows each folder with the email signed in there.
-
-### Codex (ChatGPT)
-
-1. **Sign in to Codex.** Run `codex login` and sign in with your ChatGPT account. Menuki reuses that login and never asks for your password.
-2. **Add the account** if Menuki didn't find it on its own: in **Settings → Accounts**, click **Add Account**, set **Service** to Codex (ChatGPT) and pick the login.
-3. **More ChatGPT accounts (optional).** Give each its own folder:
+1. **Pick the service and the login:** your main login, or another account such as "Work".
+2. **Another account: make a shortcut.** Each account keeps its login in its own folder, such as `~/.claude-work`. Menuki shows the line that adds a `claude-work` shortcut to `~/.zshrc`, the settings file Terminal reads when it opens:
 
    ```sh
-   alias codex-work='CODEX_HOME=$HOME/.codex-work codex'
+   echo "alias claude-work='CLAUDE_CONFIG_DIR=\"\$HOME/.claude-work\" claude'" >> ~/.zshrc
+   source ~/.zshrc
    ```
 
-   Then run `codex-work login` and add it in Menuki the same way.
+3. **Sign in.** Run `claude-work` (or `claude` for your main login) and sign in; type `/login` if it doesn't ask. For Codex, run `codex-work login`. Menuki shows "Signed in as …" as soon as it sees the login.
+4. **Click Add Account.** The first time Menuki checks a Claude login, macOS asks whether `security` may use "Claude Code-credentials". Enter your Mac password and click **Always Allow**.
+
+An account that isn't signed in shows a **Sign In…** button next to its login in **Settings → Accounts**, with the command to run.
 
 ### When something goes wrong
 

@@ -25,12 +25,23 @@ final class AccountsStore: ObservableObject {
 
     var shownAccounts: [AccountConfig] { accounts.filter(\.isShown) }
 
-    func addAccount() -> AccountConfig.ID {
+    /// Set to open the guided "Add Account" setup next time the Accounts page shows, for example from the panel.
+    @Published var showsLoginSetup = false
+
+    /// Adds an account with the first color no other account uses.
+    @discardableResult
+    func addAccount(name: String = "New account", provider: Provider = .claudeCode, configDir: String = "") -> AccountConfig.ID {
         let used = Set(accounts.map(\.accent))
         let accent = AccentColor.allCases.first { !used.contains($0) } ?? .butter
-        let account = AccountConfig(name: "New account", menuLabel: "N", accent: accent)
+        let label = name.first.map { String($0).uppercased() } ?? "N"
+        let account = AccountConfig(name: name, menuLabel: label, provider: provider, configDir: configDir, accent: accent)
         accounts.append(account)
         return account.id
+    }
+
+    /// Whether an account already reads this login.
+    func hasAccount(for setup: LoginSetup) -> Bool {
+        accounts.contains { $0.provider == setup.provider && $0.configDir == setup.configDir }
     }
 
     func removeAccount(_ id: AccountConfig.ID) {

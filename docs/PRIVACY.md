@@ -18,6 +18,10 @@ Menuki reads each tool's login where the tool keeps it, such as Claude Code's in
 
 Your accounts' names, labels, colors and folder paths, and your preferences, in Menuki's macOS preferences. No passwords, tokens, emails or usage history are saved.
 
+## Menuki never runs commands or changes your files
+
+**Add Account** is a guide. It shows the commands that set up a login, such as the `claude-work` shortcut for `~/.zshrc`, and you copy and run them in Terminal yourself. **Open Terminal** only opens Terminal. Menuki then reads your shell profile and the login folder to show when each step is done.
+
 ## Stats are read, never uploaded
 
 The 7-day stats come from your tools' own history files on your Mac. Menuki adds them up in memory; nothing leaves your Mac.

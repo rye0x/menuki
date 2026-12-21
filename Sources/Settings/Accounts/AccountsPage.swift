@@ -13,12 +13,24 @@ struct AccountsPage: View {
             SettingsPageHeader(title: "Accounts", subtitle: "Each account reads one login on this Mac.") {
                 HStack(spacing: 8) {
                     refreshButton
-                    Button { expandedID = accounts.addAccount() } label: { Label("Add Account", systemImage: "plus") }
+                    Menu {
+                        Button("Add Manually") { expandedID = accounts.addAccount() }
+                    } label: {
+                        Label("Add Account", systemImage: "plus")
+                    } primaryAction: {
+                        accounts.showsLoginSetup = true
+                    }
+                    .fixedSize()
+                    .help("A step-by-step guide to sign in and add an account")
                 }
                 .controlSize(.small)
             }
             if accounts.accounts.isEmpty {
-                SettingsCard { Text("No accounts yet. Add one to start tracking usage.").foregroundStyle(.secondary) }
+                SettingsCard {
+                    Text("No accounts yet. Menuki shows you how to sign in to Claude Code or Codex, step by step.")
+                        .foregroundStyle(.secondary)
+                    Button("Set Up an Account") { accounts.showsLoginSetup = true }
+                }
             }
             ForEach(accounts.accounts) { account in
                 if let binding = binding(for: account.id) {
@@ -33,23 +45,29 @@ struct AccountsPage: View {
             }
             setupHint
         }
-        .onAppear {
-            folders = detectAllLogins()
-            expandedID = expandedID ?? accounts.accounts.first?.id
+        .onAppear { folders = detectAllLogins() }
+        .sheet(isPresented: $accounts.showsLoginSetup) {
+            LoginSetupSheet(store: accounts) { added in
+                accounts.showsLoginSetup = false
+                guard let added else { return }
+                expandedID = added
+                rereadLogins()
+            }
         }
     }
 
-    /// After signing in or out in Claude Code or Codex: rereads every login folder and refetches usage,
-    /// so the change shows without quitting Menuki.
+    /// After signing in or out: rereads every login folder and refetches usage, without quitting Menuki.
+    private func rereadLogins() {
+        folders = detectAllLogins()
+        Task {
+            async let limits: Void = usage.refresh(force: true)
+            async let history: Void = stats.load(accounts.shownAccounts, force: true)
+            _ = await (limits, history)
+        }
+    }
+
     private var refreshButton: some View {
-        Button {
-            folders = detectAllLogins()
-            Task {
-                async let limits: Void = usage.refresh(force: true)
-                async let history: Void = stats.load(accounts.shownAccounts, force: true)
-                _ = await (limits, history)
-            }
-        } label: {
+        Button(action: rereadLogins) {
             Label("Refresh", systemImage: "arrow.clockwise")
         }
         .disabled(usage.isRefreshing)
@@ -58,8 +76,8 @@ struct AccountsPage: View {
 
     private var setupHint: some View {
         HStack(spacing: 4) {
-            Text("Each extra account needs its own config folder.")
-            Link("How to add one", destination: SETUP_GUIDE_URL)
+            Text("Add Account shows you how to sign in another account, step by step.")
+            Link("Setup guide", destination: SETUP_GUIDE_URL)
         }
         .font(.system(size: 11)).foregroundStyle(.secondary)
     }
