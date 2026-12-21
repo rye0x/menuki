@@ -7,7 +7,7 @@ let SIDEBAR_WIDTH: CGFloat = 188
 let PAGE_PADDING: CGFloat = 24
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case accounts, general, notifications, appearance, menuBar, about, privacy, terms
+    case accounts, general, notifications, appearance, menuBar, softwareUpdate, about, privacy, terms
 
     var id: String { rawValue }
 
@@ -18,6 +18,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .notifications: return "Notifications"
         case .appearance: return "Appearance"
         case .menuBar: return "Menu Bar"
+        case .softwareUpdate: return "Software Update"
         case .about: return "About"
         case .privacy: return "Privacy"
         case .terms: return "Terms of Use"
@@ -43,7 +44,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         switch self {
         case .services: return [.accounts]
         case .preferences: return [.general, .notifications, .appearance, .menuBar]
-        case .menuki: return [.about, .privacy, .terms]
+        case .menuki: return [.softwareUpdate, .about, .privacy, .terms]
         }
     }
 }
@@ -77,6 +78,7 @@ struct SettingsView: View {
         case .general: GeneralPage()
         case .notifications: NotificationsPage(accounts: accounts)
         case .appearance: AppearancePage()
+        case .softwareUpdate: SoftwareUpdatePage()
         case .about: AboutPage()
         case .privacy: PrivacyPage()
         case .terms: TermsPage()

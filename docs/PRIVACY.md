@@ -6,9 +6,9 @@ Menuki is local first: everything it knows stays on your Mac. The same points ar
 
 To check your limits, Menuki asks each AI service you add for your usage, using the login you already use there. Today that's `api.anthropic.com` for Claude Code and `chatgpt.com` for Codex; every address Menuki calls is in [`Sources/Providers/`](../Sources/Providers), one folder per service. There is no Menuki server, no Menuki account, no analytics, no tracking and no crash reporting.
 
-## Update checks
+## Updates
 
-Once a day, Menuki asks GitHub (`api.github.com`) for the number of its latest release, so it can tell you when there's a new version. Nothing about you, your accounts or your usage is sent. Turn it off in **Settings → General → Check for updates**.
+Once a day, Menuki asks GitHub (`api.github.com`) for its latest release, so it can tell you when there's a new version. If you click **Download**, or turn on **Download updates automatically**, it saves that release's `Menuki.dmg` from GitHub to your Downloads folder; it never installs anything itself. Nothing about you, your accounts or your usage is sent. Both are in **Settings → Software Update**.
 
 ## Logins stay where they are
 

@@ -16,3 +16,7 @@ let TOKKI_PREFERENCES_DOMAIN = "io.github.rye0x.tokki"
 var appVersion: String {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
 }
+
+var appBuild: String {
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "–"
+}

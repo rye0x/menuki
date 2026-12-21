@@ -2,9 +2,14 @@ import Foundation
 import Testing
 
 /// The fields Menuki reads, in the shape GitHub's "get the latest release" endpoint returns them.
-private func releaseJSON(tag: Any, page: Any = "https://github.com/rye0x/menuki/releases/tag/v0.3.0") -> Data {
-    Data(json(["tag_name": tag, "html_url": page, "name": "Menuki", "draft": false, "prerelease": false,
-               "assets": [["name": "Menuki.dmg"]]]).utf8)
+private let PAGE = "https://github.com/rye0x/menuki/releases/tag/v0.3.0"
+private let DMG = "https://github.com/rye0x/menuki/releases/download/v0.3.0/Menuki.dmg"
+
+private func releaseJSON(tag: Any, page: Any = PAGE, name: Any = "Menuki v0.3.0",
+                         assets: [[String: Any]] = [["name": "Menuki.zip", "browser_download_url": "https://example.com/Menuki.zip"],
+                                                    ["name": "Menuki.dmg", "browser_download_url": DMG]]) -> Data {
+    Data(json(["tag_name": tag, "html_url": page, "name": name, "published_at": "2026-12-21T13:11:35Z",
+               "draft": false, "prerelease": false, "assets": assets]).utf8)
 }
 
 @Suite("Update check")
@@ -29,10 +34,24 @@ struct UpdateTests {
         #expect(!isNewer("0.3.0", than: candidate))
     }
 
-    @Test("GitHub's latest release gives the version and its page")
+    @Test("GitHub's latest release gives the version, name, page, date and the .dmg to download")
     func parsesRelease() throws {
         let release = try #require(parseLatestRelease(releaseJSON(tag: "v0.3.0")))
-        #expect(release == Release(version: "0.3.0", pageURL: URL(string: "https://github.com/rye0x/menuki/releases/tag/v0.3.0")!))
+        #expect(release == Release(version: "0.3.0", name: "Menuki v0.3.0", pageURL: URL(string: PAGE)!,
+                                   publishedAt: instant("2026-12-21T13:11:35Z"), installerURL: URL(string: DMG)!))
+    }
+
+    @Test("A release without a name is named after its tag, and one without a .dmg has nothing to download")
+    func missingNameAndInstaller() throws {
+        let release = try #require(parseLatestRelease(releaseJSON(tag: "v0.3.0", name: "", assets: [["name": "Menuki.zip"]])))
+        #expect(release.name == "Menuki v0.3.0")
+        #expect(release.installerURL == nil)
+    }
+
+    @Test("A saved release reads back the same")
+    func savedRelease() throws {
+        let release = try #require(parseLatestRelease(releaseJSON(tag: "v0.3.0")))
+        #expect(try JSONDecoder().decode(Release.self, from: JSONEncoder().encode(release)) == release)
     }
 
     @Test("A reply without a usable tag or page is ignored", arguments: [
@@ -51,5 +70,36 @@ struct UpdateTests {
         #expect(!isUpdateCheckDue(lastCheck: now.addingTimeInterval(-UPDATE_CHECK_INTERVAL + 1), now: now))
         #expect(isUpdateCheckDue(lastCheck: now.addingTimeInterval(-UPDATE_CHECK_INTERVAL), now: now))
         #expect(isUpdateCheckDue(lastCheck: now.addingTimeInterval(-3 * UPDATE_CHECK_INTERVAL), now: now))
+    }
+}
+
+@Suite("Update download")
+struct UpdateDownloadTests {
+    private func release(installer: URL?) -> Release {
+        Release(version: "0.3.0", name: "Menuki v0.3.0", pageURL: URL(string: PAGE)!, installerURL: installer)
+    }
+
+    @Test("The installer is saved as \"Menuki <version>.dmg\" with the release's bytes")
+    func downloads() async throws {
+        let source = try TempFolder(), downloads = try TempFolder()
+        let installer = try source.write("disk image", to: "Menuki.dmg")
+        let file = try await downloadInstaller(of: release(installer: installer), to: downloads.url)
+        #expect(file.lastPathComponent == "Menuki 0.3.0.dmg")
+        #expect(try String(contentsOf: file, encoding: .utf8) == "disk image")
+    }
+
+    @Test("An installer already in Downloads is reused, not downloaded again")
+    func reusesDownload() async throws {
+        let source = try TempFolder(), downloads = try TempFolder()
+        try downloads.write("already here", to: "Menuki 0.3.0.dmg")
+        let file = try await downloadInstaller(of: release(installer: source.url.appendingPathComponent("missing.dmg")), to: downloads.url)
+        #expect(try String(contentsOf: file, encoding: .utf8) == "already here")
+    }
+
+    @Test("A release without an installer says so")
+    func noInstaller() async throws {
+        let downloads = try TempFolder()
+        let message = await errorMessage { _ = try await downloadInstaller(of: release(installer: nil), to: downloads.url) }
+        #expect(message == "This release has no installer to download.")
     }
 }

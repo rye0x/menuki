@@ -7,7 +7,7 @@ struct SettingsSidebarTests {
         let listed = SettingsSection.allCases.flatMap(\.pages)
         #expect(listed.count == Set(listed).count)
         #expect(Set(listed) == Set(SettingsPage.allCases))
-        #expect(listed == [.accounts, .general, .notifications, .appearance, .menuBar, .about, .privacy, .terms])
+        #expect(listed == [.accounts, .general, .notifications, .appearance, .menuBar, .softwareUpdate, .about, .privacy, .terms])
     }
 
     @Test("Headings and page titles are set and unique")
