@@ -22,6 +22,8 @@ struct AccountState {
     var windows: [UsageWindow] = []
     var fetchedAt: Date?
     var problem: String?
+    /// The problem is a missing or expired login, which Settings → Accounts can fix.
+    var isLoginProblem = false
     var nextFetchAllowed: Date = .distantPast
     var rateLimitStreak = 0
 
@@ -39,7 +41,7 @@ struct AccountState {
 enum FetchResult {
     case success(plan: String?, windows: [UsageWindow])
     case rateLimited(retryAfter: TimeInterval?)
-    case failure(String)
+    case failure(String, isLoginProblem: Bool = false)
 }
 
 enum UsageError: LocalizedError {
@@ -54,6 +56,13 @@ enum UsageError: LocalizedError {
         case .keychainDenied: return "Keychain access was denied."
         case .http(let code): return "Usage service returned HTTP \(code)."
         case .badResponse: return "Unexpected response from the usage service."
+        }
+    }
+
+    var isLoginProblem: Bool {
+        switch self {
+        case .notSignedIn, .tokenExpired: return true
+        case .keychainDenied, .http, .badResponse: return false
         }
     }
 }

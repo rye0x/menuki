@@ -9,7 +9,7 @@ func fetchUsage(for account: AccountConfig) async -> FetchResult {
         case .codex: return try await fetchCodexUsage(for: account)
         }
     } catch {
-        return .failure(error.localizedDescription)
+        return .failure(error.localizedDescription, isLoginProblem: (error as? UsageError)?.isLoginProblem ?? false)
     }
 }
 

@@ -45,7 +45,11 @@ struct AccountsPage: View {
             }
             setupHint
         }
-        .onAppear { folders = detectAllLogins() }
+        .onAppear {
+            folders = detectAllLogins()
+            revealRequestedAccount()
+        }
+        .onChange(of: accounts.accountToReveal) { revealRequestedAccount() }
         .sheet(isPresented: $accounts.showsLoginSetup) {
             LoginSetupSheet(store: accounts) { added in
                 accounts.showsLoginSetup = false
@@ -54,6 +58,13 @@ struct AccountsPage: View {
                 rereadLogins()
             }
         }
+    }
+
+    /// Opens the card the panel asked for, once.
+    private func revealRequestedAccount() {
+        guard let id = accounts.accountToReveal else { return }
+        expandedID = id
+        accounts.accountToReveal = nil
     }
 
     /// After signing in or out: rereads every login folder and refetches usage, without quitting Menuki.
