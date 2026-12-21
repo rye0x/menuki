@@ -2,23 +2,50 @@ import Foundation
 
 let NEWLINE = UInt8(ascii: "\n")
 let HISTORY_FILE_EXTENSION = "jsonl"
+/// How much of the end of what was read is kept, to notice a file that was rewritten rather than appended to.
+let REREAD_CHECK_BYTES = 256
 
-/// Reads model replies out of a tool's .jsonl history files, rereading a file only when it changed.
+/// Reads one history file in order, a run of complete lines at a time, remembering what earlier lines
+/// said (a session's ID and model, its running total, the replies already seen).
+protocol HistoryParser: Sendable {
+    mutating func replies(in lines: Data) -> [ReplyRecord]
+}
+
+/// Reads model replies out of a tool's .jsonl history files. A file that grew is read only from where
+/// the last read stopped, since the tools append to them; one that was rewritten is read again.
 /// A reply is counted once even when several files hold it: resuming or forking a session copies
 /// the earlier conversation into the new file, sometimes in another project's folder.
 actor HistoryReader {
-    private struct CachedFile {
-        let modified: Date
-        let replies: [ReplyRecord]
+    private struct ReadFile {
+        var parser: any HistoryParser
+        var modified: Date
+        /// Bytes read so far, always just past a newline, so a line being written is left for next time.
+        var readTo = 0
+        var endOfRead = Data()
+        var replies: [ReplyRecord] = []
+
+        /// Whether `data` is the file as last read with lines added at the end.
+        func isAppended(_ data: Data) -> Bool {
+            data.count >= readTo && data[(readTo - endOfRead.count)..<readTo] == endOfRead
+        }
+
+        mutating func readNewLines(of data: Data) {
+            guard let lastNewline = data[readTo...].lastIndex(of: NEWLINE) else { return }
+            let end = lastNewline + 1
+            replies += parser.replies(in: data[readTo..<end])
+            readTo = end
+            // A copy, so the cache doesn't keep the whole mapped file alive.
+            endOfRead = data.subdata(in: max(0, end - REREAD_CHECK_BYTES)..<end)
+        }
     }
 
     private let subfolders: [String]
-    private let parse: @Sendable (Data, URL) -> [ReplyRecord]
-    private var cache: [URL: CachedFile] = [:]
+    private let makeParser: @Sendable (URL) -> any HistoryParser
+    private var cache: [URL: ReadFile] = [:]
 
-    init(subfolders: [String], parse: @escaping @Sendable (Data, URL) -> [ReplyRecord]) {
+    init(subfolders: [String], parser makeParser: @escaping @Sendable (URL) -> any HistoryParser) {
         self.subfolders = subfolders
-        self.parse = parse
+        self.makeParser = makeParser
     }
 
     func replies(in configFolder: URL, since start: Date) -> [ReplyRecord] {
@@ -33,9 +60,15 @@ actor HistoryReader {
 
     private func cachedReplies(url: URL, modified: Date) -> [ReplyRecord] {
         if let cached = cache[url], cached.modified == modified { return cached.replies }
-        let replies = (try? Data(contentsOf: url, options: .mappedIfSafe)).map { parse($0, url) } ?? []
-        cache[url] = CachedFile(modified: modified, replies: replies)
-        return replies
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else {
+            cache[url] = nil
+            return []
+        }
+        var file = cache[url].flatMap { $0.isAppended(data) ? $0 : nil } ?? ReadFile(parser: makeParser(url), modified: modified)
+        file.modified = modified
+        file.readNewLines(of: data)
+        cache[url] = file
+        return file.replies
     }
 
     private func historyFiles(in folder: URL, modifiedSince start: Date) -> [URL: Date] {

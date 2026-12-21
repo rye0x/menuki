@@ -108,12 +108,23 @@ struct SummaryTests {
     }
 }
 
-/// Counts parses across the reader's actor; the lock keeps the count exact.
-private final class ParseCounter: @unchecked Sendable {
+/// The text of each run of lines the reader handed to a parser; the lock keeps it exact across the reader's actor.
+private final class ReadLog: @unchecked Sendable {
     private let lock = NSLock()
-    private var value = 0
-    func increment() { lock.lock(); value += 1; lock.unlock() }
-    var count: Int { lock.lock(); defer { lock.unlock() }; return value }
+    private var texts: [String] = []
+    func append(_ lines: Data) { lock.lock(); texts.append(String(decoding: lines, as: UTF8.self)); lock.unlock() }
+    var reads: [String] { lock.lock(); defer { lock.unlock() }; return texts }
+}
+
+/// The Claude Code parser, noting what it was given.
+private struct RecordingParser: HistoryParser {
+    let log: ReadLog
+    var parser = ClaudeTranscriptParser()
+
+    mutating func replies(in lines: Data) -> [ReplyRecord] {
+        log.append(lines)
+        return parser.replies(in: lines)
+    }
 }
 
 @Suite("History reader")
@@ -135,7 +146,7 @@ struct HistoryReaderTests {
         try folder.write(line("d", "2026-03-09T11:00:00Z"), to: "other/three.jsonl", modified: recent)
         try folder.write(line("e", "2026-03-01T11:00:00Z"), to: "projects/stale.jsonl", modified: instant("2026-03-01T12:00:00Z"))
         try folder.write(line("f", "2026-03-01T11:00:00Z"), to: "projects/touched.jsonl", modified: recent)
-        let reader = HistoryReader(subfolders: CLAUDE_HISTORY_SUBFOLDERS, parse: parseClaudeTranscript)
+        let reader = HistoryReader(subfolders: CLAUDE_HISTORY_SUBFOLDERS) { _ in ClaudeTranscriptParser() }
         let ids = await reader.replies(in: folder.url, since: start).map(\.id).sorted()
         #expect(ids == ["a", "b"])
     }
@@ -146,35 +157,105 @@ struct HistoryReaderTests {
         try folder.write(line("a", "2026-03-09T10:00:00Z"), to: "projects/app/first.jsonl", modified: recent)
         try folder.write(line("a", "2026-03-09T10:00:00Z") + line("b", "2026-03-09T11:00:00Z"),
                          to: "projects/other/resumed.jsonl", modified: recent)
-        let reader = HistoryReader(subfolders: CLAUDE_HISTORY_SUBFOLDERS, parse: parseClaudeTranscript)
+        let reader = HistoryReader(subfolders: CLAUDE_HISTORY_SUBFOLDERS) { _ in ClaudeTranscriptParser() }
         #expect(await reader.replies(in: folder.url, since: start).map(\.id).sorted() == ["a", "b"])
     }
 
     @Test("A missing folder gives no replies")
     func missingFolder() async throws {
         let folder = try TempFolder()
-        let reader = HistoryReader(subfolders: ["projects"], parse: parseClaudeTranscript)
+        let reader = HistoryReader(subfolders: ["projects"]) { _ in ClaudeTranscriptParser() }
         #expect(await reader.replies(in: folder.url.appendingPathComponent("nope"), since: start).isEmpty)
     }
 
-    @Test("An unchanged file is read once; a changed file is read again; a deleted file drops out")
+    @Test("An unchanged file isn't read again; a rewritten file is read from the start; a deleted file drops out")
     func caching() async throws {
         let folder = try TempFolder()
-        let counter = ParseCounter()
-        let reader = HistoryReader(subfolders: ["projects"]) { data, url in
-            counter.increment()
-            return parseClaudeTranscript(data, url: url)
-        }
+        let log = ReadLog()
+        let reader = HistoryReader(subfolders: ["projects"]) { _ in RecordingParser(log: log) }
         let file = try folder.write(line("a", "2026-03-09T10:00:00Z"), to: "projects/one.jsonl", modified: recent)
         #expect(await reader.replies(in: folder.url, since: start).map(\.id) == ["a"])
         #expect(await reader.replies(in: folder.url, since: start).map(\.id) == ["a"])
-        #expect(counter.count == 1)
+        #expect(log.reads.count == 1)
 
-        try folder.write(line("a2", "2026-03-09T10:30:00Z"), to: "projects/one.jsonl", modified: recent.addingTimeInterval(60))
+        let rewritten = line("a2", "2026-03-09T10:30:00Z")
+        try folder.write(rewritten, to: "projects/one.jsonl", modified: recent.addingTimeInterval(60))
         #expect(await reader.replies(in: folder.url, since: start).map(\.id) == ["a2"])
-        #expect(counter.count == 2)
+        #expect(log.reads.last == rewritten)
 
         try FileManager.default.removeItem(at: file)
         #expect(await reader.replies(in: folder.url, since: start).isEmpty)
+    }
+
+    @Test("A file rewritten shorter than what was read is read from the start")
+    func rewrittenShorter() async throws {
+        let folder = try TempFolder()
+        let reader = HistoryReader(subfolders: ["projects"]) { _ in ClaudeTranscriptParser() }
+        try folder.write(line("a", "2026-03-09T10:00:00Z") + line("b", "2026-03-09T11:00:00Z"), to: "projects/one.jsonl", modified: recent)
+        _ = await reader.replies(in: folder.url, since: start)
+        try folder.write(line("c", "2026-03-09T12:00:00Z"), to: "projects/one.jsonl", modified: recent.addingTimeInterval(60))
+        #expect(await reader.replies(in: folder.url, since: start).map(\.id) == ["c"])
+    }
+
+    @Test("A file that grew is read only from where the last read stopped")
+    func appended() async throws {
+        let folder = try TempFolder()
+        let log = ReadLog()
+        let reader = HistoryReader(subfolders: ["projects"]) { _ in RecordingParser(log: log) }
+        let first = line("a", "2026-03-09T10:00:00Z")
+        let added = line("b", "2026-03-09T11:00:00Z")
+        try folder.write(first, to: "projects/one.jsonl", modified: recent)
+        _ = await reader.replies(in: folder.url, since: start)
+        try folder.write(first + added, to: "projects/one.jsonl", modified: recent.addingTimeInterval(60))
+        #expect(await reader.replies(in: folder.url, since: start).map(\.id) == ["a", "b"])
+        #expect(log.reads == [first, added])
+    }
+
+    @Test("A line still being written is read once it's finished")
+    func halfWrittenLine() async throws {
+        let folder = try TempFolder()
+        let log = ReadLog()
+        let reader = HistoryReader(subfolders: ["projects"]) { _ in RecordingParser(log: log) }
+        let first = line("a", "2026-03-09T10:00:00Z")
+        let second = line("b", "2026-03-09T11:00:00Z")
+        let half = String(second.prefix(second.count / 2))
+        try folder.write(first + half, to: "projects/one.jsonl", modified: recent)
+        #expect(await reader.replies(in: folder.url, since: start).map(\.id) == ["a"])
+        try folder.write(first + second, to: "projects/one.jsonl", modified: recent.addingTimeInterval(60))
+        #expect(await reader.replies(in: folder.url, since: start).map(\.id) == ["a", "b"])
+        #expect(log.reads == [first, second])
+    }
+
+    @Test("A reply split over lines that arrive in separate reads counts once, with its first line's usage")
+    func replySplitAcrossReads() async throws {
+        let folder = try TempFolder()
+        let reader = HistoryReader(subfolders: ["projects"]) { _ in ClaudeTranscriptParser() }
+        func usageLine(_ input: Int) -> String {
+            jsonLines([["type": "assistant", "sessionId": "s", "timestamp": "2026-03-09T10:00:00Z",
+                        "message": ["id": "a", "model": "claude-opus-5-5", "usage": ["input_tokens": input]]]])
+        }
+        try folder.write(usageLine(10), to: "projects/one.jsonl", modified: recent)
+        _ = await reader.replies(in: folder.url, since: start)
+        try folder.write(usageLine(10) + usageLine(99), to: "projects/one.jsonl", modified: recent.addingTimeInterval(60))
+        #expect(await reader.replies(in: folder.url, since: start).map(\.tokens.input) == [10])
+    }
+
+    @Test("A Codex session keeps its ID and model for turns added later")
+    func codexStateAcrossReads() async throws {
+        let folder = try TempFolder()
+        let reader = HistoryReader(subfolders: CODEX_HISTORY_SUBFOLDERS) { CodexSessionParser(url: $0) }
+        let opening = jsonLines([
+            ["timestamp": "2026-03-09T10:00:00Z", "type": "session_meta", "payload": ["id": "sess-A"]],
+            ["timestamp": "2026-03-09T10:00:01Z", "type": "turn_context", "payload": ["model": "gpt-6.3-astra"]],
+        ])
+        let usage: [String: Any] = ["input_tokens": 100, "cached_input_tokens": 0, "output_tokens": 10, "total_tokens": 110]
+        let turn = jsonLines([["timestamp": "2026-03-09T10:01:00Z", "type": "event_msg",
+                               "payload": ["type": "token_count", "info": ["total_token_usage": usage, "last_token_usage": usage]]]])
+        try folder.write(opening, to: "sessions/rollout.jsonl", modified: recent)
+        #expect(await reader.replies(in: folder.url, since: start).isEmpty)
+        try folder.write(opening + turn, to: "sessions/rollout.jsonl", modified: recent.addingTimeInterval(60))
+        let replies = await reader.replies(in: folder.url, since: start)
+        #expect(replies.map(\.id) == ["sess-A#110"])
+        #expect(replies.map(\.model) == ["gpt-6.3-astra"])
     }
 }

@@ -59,11 +59,19 @@ private struct TranscriptLine: Decodable {
 }
 
 /// Model replies in one Claude Code transcript. A reply spans several lines that repeat its usage,
-/// so each message ID is kept once.
-@Sendable func parseClaudeTranscript(_ data: Data, url: URL) -> [ReplyRecord] {
-    let decoder = snakeCaseDecoder()
-    var seen = Set<String>()
-    return jsonLines(data, containing: [ASSISTANT_MARKER])
-        .compactMap { try? decoder.decode(TranscriptLine.self, from: $0).reply }
-        .filter { seen.insert($0.id).inserted }
+/// so each message ID is kept once, with its first line's usage.
+struct ClaudeTranscriptParser: HistoryParser {
+    private var seen = Set<String>()
+
+    mutating func replies(in data: Data) -> [ReplyRecord] {
+        let decoder = snakeCaseDecoder()
+        return jsonLines(data, containing: [ASSISTANT_MARKER])
+            .compactMap { try? decoder.decode(TranscriptLine.self, from: $0).reply }
+            .filter { seen.insert($0.id).inserted }
+    }
+}
+
+func parseClaudeTranscript(_ data: Data, url: URL) -> [ReplyRecord] {
+    var parser = ClaudeTranscriptParser()
+    return parser.replies(in: data)
 }
