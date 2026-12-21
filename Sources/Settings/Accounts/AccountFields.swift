@@ -82,17 +82,27 @@ private struct SignInButton: View {
     let setup: LoginSetup
     @Binding var folders: [LoginFolder]
     @State private var isShowingHelp = false
+    @State private var shortcut = ShortcutState.missing
 
     var body: some View {
-        Button("Sign In…") { isShowingHelp = true }
+        Button("Sign In…") {
+            shortcut = setup.shortcutState(in: ShellProfile.current)
+            isShowingHelp = true
+        }
             .help("How to sign in to \(setup.provider.toolName) with \(setup.displayPath)")
             .popover(isPresented: $isShowingHelp, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 10) {
                     Label { Text("Sign in to \(setup.provider.toolName)").font(.system(size: 13, weight: .semibold)) } icon: {
                         BrandLogoView(logo: setup.provider.logo)
                     }
-                    VStack(alignment: .leading, spacing: 8) { SignInInstructions(setup: setup) }
-                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 8) {
+                        if case .opensOtherFolder(let folder) = shortcut {
+                            Text("Your `\(setup.shortcutName ?? "")` opens \(folder). If you signed in with it, pick \(folder) under Login. Otherwise:")
+                        }
+                        SignInInstructions(setup: setup, shortcut: shortcut)
+                    }
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     Button(action: openTerminal) { Label("Open Terminal", systemImage: "terminal") }
                 }
                 .padding(PAGE_PADDING / 2)

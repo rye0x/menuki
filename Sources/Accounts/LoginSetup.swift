@@ -57,11 +57,54 @@ struct LoginSetup: Equatable {
         return "echo \"\(escaped)\" >> \(profile.displayPath)\nsource \(profile.displayPath)"
     }
 
-    /// What to run to sign in: the shortcut when there is one, otherwise the tool with its folder spelled out.
-    var signInCommand: String {
-        let tool = shortcutName ?? (configDir.isEmpty ? provider.command : "\(provider.configEnvVar)=\(shellFolder) \(provider.command)")
+    /// What to run to sign in: the shortcut when there is one and `usesShortcut`, otherwise the tool with its
+    /// folder spelled out, which works whatever the user's shortcuts do.
+    func signInCommand(usesShortcut: Bool = true) -> String {
+        let spelledOut = configDir.isEmpty ? provider.command : "\(provider.configEnvVar)=\(shellFolder) \(provider.command)"
+        let tool = usesShortcut ? (shortcutName ?? spelledOut) : spelledOut
         return provider.signInArguments.isEmpty ? tool : "\(tool) \(provider.signInArguments)"
     }
+
+    /// Whether `profile` has this login's shortcut, and whether it opens this login's folder.
+    func shortcutState(in profile: ShellProfile?, home: String = NSHomeDirectory()) -> ShortcutState {
+        guard let name = shortcutName, let definition = profile?.definition(of: name) else { return .missing }
+        let opened = folderOpened(by: definition, home: home)
+        // Only ~/… folders get a shortcut name, so the folder is always under home here.
+        let wanted = standardized(home + displayPath.dropFirst())
+        let shown = opened.hasPrefix(home + "/") ? "~" + opened.dropFirst(home.count) : opened
+        return opened == wanted ? .ready : .opensOtherFolder(shown)
+    }
+
+    /// The folder a shortcut points the tool at: the value it gives the folder variable, with $HOME or ~
+    /// filled in, or the tool's default folder when it sets none (or clears it, as `env -u` does).
+    func folderOpened(by definition: String, home: String) -> String {
+        let variable = NSRegularExpression.escapedPattern(for: provider.configEnvVar)
+        let pattern = #"\b\#(variable)=(?:"([^"]*)"|([^\s'";]+))"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: definition, range: NSRange(definition.startIndex..., in: definition)),
+              let range = [1, 2].lazy.compactMap({ Range(match.range(at: $0), in: definition) }).first
+        else { return standardized(home + provider.defaultFolder.dropFirst()) }
+        var value = String(definition[range])
+        for prefix in ["${HOME}", "$HOME", "~"] where value.hasPrefix(prefix) {
+            value = home + value.dropFirst(prefix.count)
+            break
+        }
+        return standardized(value)
+    }
+
+    private func standardized(_ path: String) -> String {
+        var path = path
+        while path.count > 1 && path.hasSuffix("/") { path.removeLast() }
+        return path
+    }
+}
+
+/// A login's shortcut in the user's shell profile.
+enum ShortcutState: Equatable {
+    case missing
+    case ready
+    /// The command exists but opens another folder, given as ~/… where it can be.
+    case opensOtherFolder(String)
 }
 
 /// Single quotes for the shell, with any single quote inside escaped.
@@ -92,11 +135,14 @@ struct ShellProfile: Equatable {
     var displayPath: String { "~/" + url.lastPathComponent }
 
     /// Whether the file already defines `command` as an alias or a function, whatever it points to.
-    func defines(_ command: String) -> Bool {
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return false }
+    func defines(_ command: String) -> Bool { definition(of: command) != nil }
+
+    /// How the file defines `command`: an alias's line, or a function from its name to its closing brace.
+    func definition(of command: String) -> String? {
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
         let name = NSRegularExpression.escapedPattern(for: command)
-        let pattern = #"(?m)^\s*(alias\s+\#(name)=|function\s+\#(name)\b|\#(name)\s*\(\s*\))"#
-        return text.range(of: pattern, options: .regularExpression) != nil
+        let pattern = #"(?m)^[ \t]*(?:alias[ \t]+\#(name)=.*$|(?:function[ \t]+\#(name)\b|\#(name)[ \t]*\([ \t]*\))[^}]*\}?)"#
+        return text.range(of: pattern, options: .regularExpression).map { String(text[$0]) }
     }
 }
 
