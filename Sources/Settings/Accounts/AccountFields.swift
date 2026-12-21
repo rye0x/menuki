@@ -2,6 +2,7 @@ import SwiftUI
 
 let MENU_LABEL_MAX_LENGTH = 3
 let FIELD_LABEL_WIDTH: CGFloat = 96
+let SIGN_IN_POPOVER_WIDTH: CGFloat = 320
 
 struct AccountFields: View {
     @Binding var account: AccountConfig
@@ -45,7 +46,14 @@ struct AccountFields: View {
             }
             .labelsHidden()
             Button("Other…", action: chooseFolder).help("Use another config folder")
+            if !isSignedIn {
+                SignInButton(setup: LoginSetup(provider: account.provider, configDir: account.configDir), folders: $folders)
+            }
         }
+    }
+
+    private var isSignedIn: Bool {
+        folders.contains { $0.provider == account.provider && $0.configDir == account.configDir && $0.email != nil }
     }
 
     /// Detected folders, plus this account's folder if it was chosen by hand.
@@ -65,5 +73,38 @@ struct AccountFields: View {
         let path = (url.path as NSString).abbreviatingWithTildeInPath
         account.configDir = path == account.provider.defaultFolder ? "" : path
         folders = detectAllLogins()
+    }
+}
+
+/// Shows how to sign in to a login that isn't signed in yet: the command to copy and an Open Terminal button.
+/// Rereads the logins while open, so the account updates once the user has signed in.
+private struct SignInButton: View {
+    let setup: LoginSetup
+    @Binding var folders: [LoginFolder]
+    @State private var isShowingHelp = false
+
+    var body: some View {
+        Button("Sign In…") { isShowingHelp = true }
+            .help("How to sign in to \(setup.provider.toolName) with \(setup.displayPath)")
+            .popover(isPresented: $isShowingHelp, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Label { Text("Sign in to \(setup.provider.toolName)").font(.system(size: 13, weight: .semibold)) } icon: {
+                        BrandLogoView(logo: setup.provider.logo)
+                    }
+                    VStack(alignment: .leading, spacing: 8) { SignInInstructions(setup: setup) }
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                    Button(action: openTerminal) { Label("Open Terminal", systemImage: "terminal") }
+                }
+                .padding(PAGE_PADDING / 2)
+                .frame(width: SIGN_IN_POPOVER_WIDTH)
+                .task { await rereadLogins() }
+            }
+    }
+
+    private func rereadLogins() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(LOGIN_POLL_SECONDS))
+            folders = detectAllLogins()
+        }
     }
 }

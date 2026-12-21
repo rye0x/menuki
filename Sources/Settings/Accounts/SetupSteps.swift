@@ -1,0 +1,138 @@
+import SwiftUI
+
+let SETUP_STEP_BADGE_SIZE: CGFloat = 22
+/// How long "Copied" shows on a Copy button.
+let COPIED_FEEDBACK_SECONDS: Double = 1.5
+
+/// The numbered steps for one login: a shortcut for another account, then signing in. A finished step
+/// folds down to one line with a check.
+struct SetupSteps: View {
+    let setup: LoginSetup
+    let email: String?
+    @State private var hasShortcut = false
+    private let profile = ShellProfile.current
+
+    var body: some View {
+        VStack(spacing: 10) {
+            if setup.aliasLine != nil {
+                StepCard(number: 1, title: "Add a shortcut", done: hasShortcut ? "`\(setup.shortcutName ?? "")` is ready" : nil) {
+                    shortcutInstructions
+                }
+            }
+            StepCard(number: setup.aliasLine == nil ? 1 : 2, title: "Sign in",
+                     done: email.map { "Signed in as \($0)" }) {
+                SignInInstructions(setup: setup)
+            }
+        }
+        .animation(.snappy(duration: 0.2), value: hasShortcut)
+        .task(id: setup) { await watchProfile() }
+    }
+
+    @ViewBuilder private var shortcutInstructions: some View {
+        if let profile, let commands = setup.addShortcutCommands(to: profile) {
+            Text("Saves `\(setup.shortcutName ?? "")` in \(profile.displayPath), so this account keeps its own login.")
+            CommandBox(command: commands)
+        } else {
+            Text("Add this to your shell's startup file:")
+            CommandBox(command: setup.aliasLine ?? "")
+        }
+    }
+
+    /// The user adds the line in Terminal, so keep checking until it's there.
+    private func watchProfile() async {
+        hasShortcut = false
+        guard let name = setup.shortcutName else { return }
+        while !Task.isCancelled && !hasShortcut {
+            hasShortcut = profile?.defines(name) ?? false
+            try? await Task.sleep(for: .seconds(LOGIN_POLL_SECONDS))
+        }
+    }
+}
+
+/// The command that signs a login in, and one line on what happens next.
+struct SignInInstructions: View {
+    let setup: LoginSetup
+
+    var body: some View {
+        CommandBox(command: setup.signInCommand)
+        Text(setup.provider.signInHint)
+    }
+}
+
+/// A numbered step in a card. With `done` set it shows only its title and that line, with a check.
+private struct StepCard<Content: View>: View {
+    let number: Int
+    let title: String
+    let done: String?
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            badge
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.system(size: 13, weight: .semibold))
+                if let done {
+                    Text(LocalizedStringKey(done)).foregroundStyle(.secondary)
+                } else {
+                    content.foregroundStyle(.secondary)
+                }
+            }
+            .font(.system(size: 12))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(14)
+        .background(GLASS_CARD_FILL, in: RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: CARD_RADIUS, style: .continuous).strokeBorder(GLASS_CARD_STROKE))
+    }
+
+    private var badge: some View {
+        ZStack {
+            if done == nil {
+                Circle().fill(.primary.opacity(0.12))
+                Text("\(number)").font(.system(size: 11.5, weight: .bold)).foregroundStyle(.primary)
+            } else {
+                Circle().fill(Color.green)
+                Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
+            }
+        }
+        .frame(width: SETUP_STEP_BADGE_SIZE, height: SETUP_STEP_BADGE_SIZE)
+        .contentTransition(.symbolEffect(.replace))
+        .accessibilityLabel(done == nil ? "Step \(number)" : "Done")
+    }
+}
+
+/// A command to copy, in monospace, with a Copy button that confirms with a check.
+struct CommandBox: View {
+    let command: String
+    @State private var isCopied = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            Text(command)
+                .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(.primary)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: copy) {
+                Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 16)
+            }
+            .buttonStyle(.borderless)
+            .help(isCopied ? "Copied" : "Copy")
+            .accessibilityLabel(isCopied ? "Copied" : "Copy command")
+        }
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+    }
+
+    private func copy() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(command, forType: .string)
+        isCopied = true
+        Task {
+            try? await Task.sleep(for: .seconds(COPIED_FEEDBACK_SECONDS))
+            isCopied = false
+        }
+    }
+}

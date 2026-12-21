@@ -16,7 +16,13 @@ struct UsagePanel: View {
             if let release = updates.newerRelease { UpdateBanner(release: release) }
             if accounts.accounts.isEmpty {
                 PanelDivider()
-                notice("No accounts yet.") { Link("Set up Menuki", destination: SETUP_GUIDE_URL) }
+                notice("No accounts yet.") {
+                    Button("Set Up Menuki") {
+                        accounts.showsLoginSetup = true
+                        open(.accounts)
+                    }
+                    .buttonStyle(.link)
+                }
             } else if accounts.shownAccounts.isEmpty {
                 PanelDivider()
                 notice("All accounts are hidden.") {

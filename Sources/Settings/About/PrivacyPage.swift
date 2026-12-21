@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// What Menuki reads, sends and keeps. Every statement here must stay true to the code:
-/// network calls live in Sources/Providers and Sources/Updates, and the only things saved are in UserDefaults.
+/// network calls live in Sources/Providers and Sources/Updates, the only things saved are in UserDefaults,
+/// and Sources/Accounts/LoginSetup.swift only builds commands for the user to run.
 struct PrivacyPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -18,6 +19,9 @@ struct PrivacyPage: View {
                 Divider()
                 InfoPoint(symbol: "internaldrive", title: "What Menuki saves, on this Mac only",
                           detail: "Your accounts' names, labels, colors and config folder paths, and your preferences. No passwords, tokens, emails or usage history are saved.")
+                Divider()
+                InfoPoint(symbol: "terminal", title: "You run every command",
+                          detail: "Add Account shows the commands that set up a login, such as a claude-work shortcut for ~/.zshrc. You copy and run them in Terminal yourself; Menuki never runs commands or changes your files.")
                 Divider()
                 InfoPoint(symbol: "chart.bar", title: "Stats are read, never uploaded",
                           detail: "The 7-day stats come from your tools' own history files on this Mac. Menuki reads them in memory to add up tokens and cost; nothing leaves your Mac.")
