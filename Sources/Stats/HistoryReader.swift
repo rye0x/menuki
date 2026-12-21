@@ -4,6 +4,8 @@ let NEWLINE = UInt8(ascii: "\n")
 let HISTORY_FILE_EXTENSION = "jsonl"
 
 /// Reads model replies out of a tool's .jsonl history files, rereading a file only when it changed.
+/// A reply is counted once even when several files hold it: resuming or forking a session copies
+/// the earlier conversation into the new file, sometimes in another project's folder.
 actor HistoryReader {
     private struct CachedFile {
         let modified: Date
@@ -24,8 +26,9 @@ actor HistoryReader {
             files.merge(historyFiles(in: configFolder.appendingPathComponent(name), modifiedSince: start)) { a, _ in a }
         }
         cache = cache.filter { files.keys.contains($0.key) }
+        var seen = Set<String>()
         return files.flatMap { url, modified in cachedReplies(url: url, modified: modified) }
-            .filter { $0.timestamp >= start }
+            .filter { $0.timestamp >= start && seen.insert($0.id).inserted }
     }
 
     private func cachedReplies(url: URL, modified: Date) -> [ReplyRecord] {

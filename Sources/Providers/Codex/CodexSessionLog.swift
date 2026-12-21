@@ -57,7 +57,8 @@ private struct SessionLine: Decodable {
                   let total = info.totalTokenUsage?.totalTokens, total > lastTotal,
                   let date = parseDate(line.timestamp) else { continue }
             lastTotal = total
-            replies.append(ReplyRecord(id: "\(sessionID)#\(replies.count)", sessionID: sessionID, model: model,
+            // The session's running total names the reply, so a copy of it in a resumed session's file matches.
+            replies.append(ReplyRecord(id: "\(sessionID)#\(total)", sessionID: sessionID, model: model,
                                        timestamp: date, tokens: usage.breakdown))
         default: continue
         }
