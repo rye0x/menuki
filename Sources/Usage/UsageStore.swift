@@ -75,8 +75,10 @@ final class UsageStore: ObservableObject {
             let backoff = min(BASE_BACKOFF * pow(2, Double(state.rateLimitStreak - 1)), MAX_BACKOFF)
             state.nextFetchAllowed = .now.addingTimeInterval(max(retryAfter ?? 0, backoff))
             state.problem = "Rate limited. Retrying at \(state.nextFetchAllowed.formatted(date: .omitted, time: .shortened))."
-        case .failure(let message):
+            state.isLoginProblem = false
+        case .failure(let message, let isLoginProblem):
             state.problem = message
+            state.isLoginProblem = isLoginProblem
             state.nextFetchAllowed = .now.addingTimeInterval(MIN_FETCH_GAP)
         }
         states[account.id] = state

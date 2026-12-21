@@ -48,7 +48,10 @@ struct UsagePanel: View {
             VStack(spacing: 0) {
                 ForEach(accounts.shownAccounts) { account in
                     PanelDivider()
-                    AccountSection(account: account, state: store.states[account.id], stats: stats)
+                    AccountSection(account: account, state: store.states[account.id], stats: stats) {
+                        accounts.accountToReveal = account.id
+                        open(.accounts)
+                    }
                         .padding(.vertical, 4)
                 }
             }

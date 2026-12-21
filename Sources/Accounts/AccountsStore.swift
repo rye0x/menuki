@@ -27,6 +27,8 @@ final class AccountsStore: ObservableObject {
 
     /// Set to open the guided "Add Account" setup next time the Accounts page shows, for example from the panel.
     @Published var showsLoginSetup = false
+    /// Set to open this account's card next time the Accounts page shows, for example to fix its login.
+    @Published var accountToReveal: AccountConfig.ID?
 
     /// Adds an account with the first color no other account uses.
     @discardableResult

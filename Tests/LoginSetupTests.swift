@@ -92,8 +92,8 @@ struct LoginSetupTests {
         let claude = LoginSetup(provider: .claudeCode, configDir: "")
         #expect(claude.shortcutName == nil)
         #expect(claude.aliasLine == nil)
-        #expect(claude.signInCommand == "claude")
-        #expect(LoginSetup(provider: .codex, configDir: "").signInCommand == "codex login")
+        #expect(claude.signInCommand() == "claude")
+        #expect(LoginSetup(provider: .codex, configDir: "").signInCommand() == "codex login")
     }
 
     @Test("A folder picked by hand outside the naming gets no shortcut", arguments: [
@@ -122,7 +122,7 @@ struct LoginSetupTests {
         let text = try String(contentsOf: file, encoding: .utf8)
         #expect(text == original + (setup.aliasLine ?? "?") + "\n")
         #expect(profile.defines(setup.shortcutName ?? "?"))
-        #expect(try paste(setup.signInCommand, into: shell.path, home: home) == 0)
+        #expect(try paste(setup.signInCommand(), into: shell.path, home: home) == 0)
         #expect(try lastRun(in: home) == ranWith(provider, folder: "\(home.url.path)/.\(provider.command)-work",
                                                   args: provider == .codex ? "login" : ""))
     }
@@ -133,7 +133,7 @@ struct LoginSetupTests {
         try installFakeTools(in: home)
         let folder = "\(home.url.path)/Mike's Logins/claude"
         let setup = LoginSetup(provider: .claudeCode, configDir: folder)
-        #expect(try paste(setup.signInCommand, home: home) == 0)
+        #expect(try paste(setup.signInCommand(), home: home) == 0)
         #expect(try lastRun(in: home) == ranWith(.claudeCode, folder: folder))
     }
 
@@ -177,5 +177,89 @@ struct ShellProfileTests {
         let profile = ShellProfile(url: try home.write("\(line)\n", to: ".zshrc"))
         #expect(!profile.defines("claude-work"))
         #expect(!ShellProfile(url: home.url.appendingPathComponent("missing")).defines("claude-work"))
+    }
+}
+
+@Suite("Shortcut state")
+struct ShortcutStateTests {
+    private let work = LoginSetup(provider: .claudeCode, configDir: "~/.claude-work")
+
+    private func state(of setup: LoginSetup, profileText text: String) throws -> ShortcutState {
+        let home = try TempFolder()
+        let profile = ShellProfile(url: try home.write(text, to: ".zshrc"))
+        return setup.shortcutState(in: profile, home: home.url.path)
+    }
+
+    @Test("No shortcut, or no profile at all, is missing")
+    func missing() throws {
+        #expect(try state(of: work, profileText: "alias ll='ls -l'\n") == .missing)
+        #expect(work.shortcutState(in: nil) == .missing)
+    }
+
+    @Test("A shortcut that opens this folder is ready, however the folder is written", arguments: [
+        #"alias claude-work='CLAUDE_CONFIG_DIR="$HOME/.claude-work" claude'"#,
+        "alias claude-work='CLAUDE_CONFIG_DIR=$HOME/.claude-work claude'",
+        "alias claude-work='CLAUDE_CONFIG_DIR=${HOME}/.claude-work/ command claude'",
+        "alias claude-work='CLAUDE_CONFIG_DIR=~/.claude-work claude'",
+        "claude-work() {\n  CLAUDE_CONFIG_DIR=\"$HOME/.claude-work\" claude \"$@\"\n}",
+    ])
+    func ready(line: String) throws {
+        #expect(try state(of: work, profileText: "export A=1\n\(line)\n") == .ready)
+    }
+
+    @Test("The shortcut Menuki shows is ready once it's in the profile", arguments: Provider.allCases)
+    func ownLineIsReady(provider: Provider) throws {
+        let setup = try #require(LoginSetup(provider: provider, accountName: "Work"))
+        #expect(try state(of: setup, profileText: (setup.aliasLine ?? "") + "\n") == .ready)
+    }
+
+    @Test("A shortcut that clears the folder variable opens the default folder")
+    func clearsVariable() throws {
+        // The setup that hid this bug: `claude-work` was the default folder, and Menuki called it ready.
+        let text = """
+            export CLAUDE_CONFIG_DIR="$HOME/.claude-personal"
+            alias claude='CLAUDE_CONFIG_DIR=$HOME/.claude-personal command claude'
+            alias claude-work='env -u CLAUDE_CONFIG_DIR claude'
+
+            """
+        #expect(try state(of: work, profileText: text) == .opensOtherFolder("~/.claude"))
+    }
+
+    @Test("A shortcut that opens another folder says which")
+    func otherFolder() throws {
+        #expect(try state(of: work, profileText: "alias claude-work='CLAUDE_CONFIG_DIR=$HOME/.claude-personal claude'\n")
+            == .opensOtherFolder("~/.claude-personal"))
+        #expect(try state(of: work, profileText: "alias claude-work='CLAUDE_CONFIG_DIR=/Volumes/Work/claude claude'\n")
+            == .opensOtherFolder("/Volumes/Work/claude"))
+    }
+
+    @Test("Codex shortcuts are read by their own variable")
+    func codexVariable() throws {
+        let codex = LoginSetup(provider: .codex, configDir: "~/.codex-work")
+        #expect(try state(of: codex, profileText: "alias codex-work='CODEX_HOME=$HOME/.codex-work codex'\n") == .ready)
+        #expect(try state(of: codex, profileText: "alias codex-work='CLAUDE_CONFIG_DIR=$HOME/.codex-work codex'\n")
+            == .opensOtherFolder("~/.codex"))
+    }
+
+    @Test("Without the shortcut, the sign-in command opens the right folder even when the user's shortcut doesn't")
+    func spelledOutCommandWorks() throws {
+        let home = try TempFolder()
+        try installFakeTools(in: home)
+        try home.write("alias claude-work='env -u CLAUDE_CONFIG_DIR claude'\n", to: ".zshrc")
+        #expect(work.signInCommand(usesShortcut: false) == #"CLAUDE_CONFIG_DIR="$HOME/.claude-work" claude"#)
+        #expect(try paste(work.signInCommand(usesShortcut: false), home: home) == 0)
+        #expect(try lastRun(in: home) == ranWith(.claudeCode, folder: "\(home.url.path)/.claude-work"))
+    }
+}
+
+@Suite("Login problems")
+struct LoginProblemTests {
+    @Test("Only a missing or expired login sends the user to Settings")
+    func loginProblems() {
+        #expect(UsageError.notSignedIn(tool: "Claude Code", folder: "~/.claude").isLoginProblem)
+        #expect(UsageError.tokenExpired(tool: "Claude Code", folder: "~/.claude").isLoginProblem)
+        #expect(!UsageError.keychainDenied.isLoginProblem)
+        #expect(!UsageError.http(500).isLoginProblem)
+        #expect(!UsageError.badResponse.isLoginProblem)
     }
 }

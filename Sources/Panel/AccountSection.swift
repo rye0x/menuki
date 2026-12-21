@@ -7,6 +7,8 @@ struct AccountSection: View {
     let account: AccountConfig
     let state: AccountState?
     @ObservedObject var stats: StatsStore
+    /// Opens Settings → Accounts at this account, to fix its login.
+    let onOpenSettings: () -> Void
     @StateObject private var hover = StatsHover()
 
     var body: some View {
@@ -56,8 +58,11 @@ struct AccountSection: View {
                 Label(problem, systemImage: "exclamationmark.circle")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Link("Setup guide", destination: SETUP_GUIDE_URL)
-                    .padding(.leading, 20)
+                if state?.isLoginProblem == true {
+                    Button("Open Settings", action: onOpenSettings)
+                        .buttonStyle(.link)
+                        .padding(.leading, 20)
+                }
             }
             .font(.system(size: 11))
         }

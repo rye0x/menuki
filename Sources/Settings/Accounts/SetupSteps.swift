@@ -9,28 +9,31 @@ let COPIED_FEEDBACK_SECONDS: Double = 1.5
 struct SetupSteps: View {
     let setup: LoginSetup
     let email: String?
-    @State private var hasShortcut = false
+    @State private var shortcut = ShortcutState.missing
     private let profile = ShellProfile.current
 
     var body: some View {
         VStack(spacing: 10) {
             if setup.aliasLine != nil {
-                StepCard(number: 1, title: "Add a shortcut", done: hasShortcut ? "`\(setup.shortcutName ?? "")` is ready" : nil) {
+                StepCard(number: 1, title: "Add a shortcut", done: shortcut == .ready ? "`\(setup.shortcutName ?? "")` is ready" : nil) {
                     shortcutInstructions
                 }
             }
             StepCard(number: setup.aliasLine == nil ? 1 : 2, title: "Sign in",
                      done: email.map { "Signed in as \($0)" }) {
-                SignInInstructions(setup: setup)
+                SignInInstructions(setup: setup, shortcut: shortcut, isGuided: true)
             }
         }
-        .animation(.snappy(duration: 0.2), value: hasShortcut)
+        .animation(.snappy(duration: 0.2), value: shortcut)
         .task(id: setup) { await watchProfile() }
     }
 
     @ViewBuilder private var shortcutInstructions: some View {
-        if let profile, let commands = setup.addShortcutCommands(to: profile) {
-            Text("Saves `\(setup.shortcutName ?? "")` in \(profile.displayPath), so this account keeps its own login.")
+        let name = setup.shortcutName ?? ""
+        if case .opensOtherFolder(let folder) = shortcut {
+            Text("Your `\(name)` already opens \(folder), so Menuki leaves it alone. Sign in with the command below, or give this account another name.")
+        } else if let profile, let commands = setup.addShortcutCommands(to: profile) {
+            Text("Saves `\(name)` in \(profile.displayPath), so this account keeps its own login.")
             CommandBox(command: commands)
         } else {
             Text("Add this to your shell's startup file:")
@@ -40,21 +43,32 @@ struct SetupSteps: View {
 
     /// The user adds the line in Terminal, so keep checking until it's there.
     private func watchProfile() async {
-        hasShortcut = false
-        guard let name = setup.shortcutName else { return }
-        while !Task.isCancelled && !hasShortcut {
-            hasShortcut = profile?.defines(name) ?? false
+        shortcut = .missing
+        while !Task.isCancelled && shortcut != .ready {
+            shortcut = setup.shortcutState(in: profile)
             try? await Task.sleep(for: .seconds(LOGIN_POLL_SECONDS))
         }
     }
 }
 
-/// The command that signs a login in, and one line on what happens next.
+/// The command that signs a login in, and one line on what happens next. The shortcut is used only when it
+/// opens this login's folder, or, in the guide, when the step before adds it; otherwise the full command.
 struct SignInInstructions: View {
     let setup: LoginSetup
+    let shortcut: ShortcutState
+    /// In the guide, a missing shortcut is added by the step before.
+    var isGuided = false
+
+    private var usesShortcut: Bool {
+        switch shortcut {
+        case .ready: return true
+        case .missing: return isGuided
+        case .opensOtherFolder: return false
+        }
+    }
 
     var body: some View {
-        CommandBox(command: setup.signInCommand)
+        CommandBox(command: setup.signInCommand(usesShortcut: usesShortcut))
         Text(setup.provider.signInHint)
     }
 }
