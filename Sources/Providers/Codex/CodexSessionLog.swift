@@ -40,28 +40,40 @@ private struct SessionLine: Decodable {
 
 /// Model replies in one Codex session log. Each `token_count` event carries the last turn's usage;
 /// an event whose running total didn't grow repeats the previous one and is skipped.
-@Sendable func parseCodexSession(_ data: Data, url: URL) -> [ReplyRecord] {
-    let decoder = snakeCaseDecoder()
-    let lines = jsonLines(data, containing: [TOKEN_COUNT_MARKER, TURN_CONTEXT_MARKER, SESSION_META_MARKER])
-        .compactMap { try? decoder.decode(SessionLine.self, from: $0) }
-    var sessionID = url.deletingPathExtension().lastPathComponent
-    var model = UNKNOWN_MODEL
-    var lastTotal = -1
-    var replies: [ReplyRecord] = []
-    for line in lines {
-        switch (line.type, line.payload?.type) {
-        case ("session_meta", _): sessionID = line.payload?.id ?? sessionID
-        case ("turn_context", _): model = line.payload?.model ?? model
-        case ("event_msg", "token_count"):
-            guard let info = line.payload?.info, let usage = info.lastTokenUsage,
-                  let total = info.totalTokenUsage?.totalTokens, total > lastTotal,
-                  let date = parseDate(line.timestamp) else { continue }
-            lastTotal = total
-            // The session's running total names the reply, so a copy of it in a resumed session's file matches.
-            replies.append(ReplyRecord(id: "\(sessionID)#\(total)", sessionID: sessionID, model: model,
-                                       timestamp: date, tokens: usage.breakdown))
-        default: continue
-        }
+struct CodexSessionParser: HistoryParser {
+    private var sessionID: String
+    private var model = UNKNOWN_MODEL
+    private var lastTotal = -1
+
+    init(url: URL) {
+        sessionID = url.deletingPathExtension().lastPathComponent
     }
-    return replies
+
+    mutating func replies(in data: Data) -> [ReplyRecord] {
+        let decoder = snakeCaseDecoder()
+        let lines = jsonLines(data, containing: [TOKEN_COUNT_MARKER, TURN_CONTEXT_MARKER, SESSION_META_MARKER])
+            .compactMap { try? decoder.decode(SessionLine.self, from: $0) }
+        var replies: [ReplyRecord] = []
+        for line in lines {
+            switch (line.type, line.payload?.type) {
+            case ("session_meta", _): sessionID = line.payload?.id ?? sessionID
+            case ("turn_context", _): model = line.payload?.model ?? model
+            case ("event_msg", "token_count"):
+                guard let info = line.payload?.info, let usage = info.lastTokenUsage,
+                      let total = info.totalTokenUsage?.totalTokens, total > lastTotal,
+                      let date = parseDate(line.timestamp) else { continue }
+                lastTotal = total
+                // The session's running total names the reply, so a copy of it in a resumed session's file matches.
+                replies.append(ReplyRecord(id: "\(sessionID)#\(total)", sessionID: sessionID, model: model,
+                                           timestamp: date, tokens: usage.breakdown))
+            default: continue
+            }
+        }
+        return replies
+    }
+}
+
+func parseCodexSession(_ data: Data, url: URL) -> [ReplyRecord] {
+    var parser = CodexSessionParser(url: url)
+    return parser.replies(in: data)
 }

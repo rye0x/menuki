@@ -8,8 +8,8 @@ final class StatsStore: ObservableObject {
     @Published private(set) var stats: [AccountConfig.ID: UsageStats] = [:]
     @Published private(set) var loading: Set<AccountConfig.ID> = []
     private let readers: [Provider: HistoryReader] = [
-        .claudeCode: HistoryReader(subfolders: CLAUDE_HISTORY_SUBFOLDERS, parse: parseClaudeTranscript),
-        .codex: HistoryReader(subfolders: CODEX_HISTORY_SUBFOLDERS, parse: parseCodexSession),
+        .claudeCode: HistoryReader(subfolders: CLAUDE_HISTORY_SUBFOLDERS) { _ in ClaudeTranscriptParser() },
+        .codex: HistoryReader(subfolders: CODEX_HISTORY_SUBFOLDERS) { CodexSessionParser(url: $0) },
     ]
 
     /// `force` rereads history even when the last numbers are recent, for the Refresh buttons.
