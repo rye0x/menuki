@@ -1,7 +1,7 @@
 import SwiftUI
 
 let STATS_TOP_MODELS = 3
-/// Keeps a long favorite model's name ("Opus 5.5") from running into the sessions count beside it.
+/// The gap between stat tiles, so a long favorite model's name ("Opus 5.5") doesn't touch the sessions count.
 let STAT_TILE_SPACING: CGFloat = 8
 
 /// The week in detail, shown when hovering the stats row: daily chart, totals, and top models with cost.
@@ -14,7 +14,7 @@ struct StatsDetail: View {
             DailyChart(days: stats.days, tint: tint)
             HStack(alignment: .top, spacing: STAT_TILE_SPACING) {
                 StatTile(title: "Favorite", value: stats.favoriteModel.map(modelDisplayName) ?? "–")
-                    .layoutPriority(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 StatTile(title: "Sessions", value: "\(stats.sessionCount)")
                 StatTile(title: "Replies", value: compactTokens(stats.replyCount))
                 StatTile(title: "Active", value: "\(stats.activeDays)/\(STATS_DAYS)d")
@@ -39,7 +39,7 @@ struct StatTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.system(size: 9.5)).foregroundStyle(.secondary)
+            Text(title).font(.system(size: 9.5)).foregroundStyle(.secondary).lineLimit(1)
             Text(value).font(.system(size: 11.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

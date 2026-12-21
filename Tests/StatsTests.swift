@@ -140,6 +140,16 @@ struct HistoryReaderTests {
         #expect(ids == ["a", "b"])
     }
 
+    @Test("A reply copied into a resumed session's file counts once")
+    func copiedReplies() async throws {
+        let folder = try TempFolder()
+        try folder.write(line("a", "2026-03-09T10:00:00Z"), to: "projects/app/first.jsonl", modified: recent)
+        try folder.write(line("a", "2026-03-09T10:00:00Z") + line("b", "2026-03-09T11:00:00Z"),
+                         to: "projects/other/resumed.jsonl", modified: recent)
+        let reader = HistoryReader(subfolders: CLAUDE_HISTORY_SUBFOLDERS, parse: parseClaudeTranscript)
+        #expect(await reader.replies(in: folder.url, since: start).map(\.id).sorted() == ["a", "b"])
+    }
+
     @Test("A missing folder gives no replies")
     func missingFolder() async throws {
         let folder = try TempFolder()

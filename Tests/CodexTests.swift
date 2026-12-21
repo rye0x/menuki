@@ -145,7 +145,7 @@ struct CodexSessionTests {
             tokenCount("2026-12-18T01:05:00Z", total: usage(3_000, cached: 1_200, output: 300, total: 3_300),
                        last: usage(2_000, cached: 1_000, output: 200, total: 2_200)),
         ])
-        #expect(replies.map(\.id) == ["sess-A#0", "sess-A#1"])
+        #expect(replies.map(\.id) == ["sess-A#1100", "sess-A#3300"])
         #expect(replies.allSatisfy { $0.sessionID == "sess-A" && $0.model == "gpt-6.3-astra" })
         #expect(replies.map(\.tokens.input) == [800, 1_000])
         #expect(replies.map(\.tokens.cacheRead) == [200, 1_000])
