@@ -18,7 +18,7 @@ struct PrivacyPage: View {
                           detail: "Account names, colors and folders, and your settings. Stats are read from your tools' history and never uploaded.")
                 Divider()
                 InfoPoint(symbol: "arrow.down.circle", title: "Updates come from GitHub",
-                          detail: "Menuki checks GitHub for new versions and can download them. Nothing about you is sent.")
+                          detail: "Menuki checks GitHub for new versions, and installs one only when you click Update. Nothing about you is sent.")
             }
             SectionLabel(text: "Uninstall")
             SettingsCard {
