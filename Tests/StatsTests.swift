@@ -187,6 +187,36 @@ struct HistoryReaderTests {
         #expect(await reader.replies(in: folder.url, since: start).isEmpty)
     }
 
+    @Test("Accounts sharing a reader keep each other's files, so neither is read again", arguments: [false, true])
+    func twoAccounts(atOnce: Bool) async throws {
+        let personal = try TempFolder(), work = try TempFolder()
+        let log = ReadLog()
+        let reader = HistoryReader(subfolders: ["projects"]) { _ in RecordingParser(log: log) }
+        try personal.write(line("a", "2026-03-09T10:00:00Z"), to: "projects/one.jsonl", modified: recent)
+        try work.write(line("b", "2026-03-09T11:00:00Z"), to: "projects/two.jsonl", modified: recent)
+        for _ in 1...3 {
+            if atOnce {
+                async let first = reader.replies(in: personal.url, since: start)
+                async let second = reader.replies(in: work.url, since: start)
+                #expect(await first.map(\.id) == ["a"])
+                #expect(await second.map(\.id) == ["b"])
+            } else {
+                #expect(await reader.replies(in: personal.url, since: start).map(\.id) == ["a"])
+                #expect(await reader.replies(in: work.url, since: start).map(\.id) == ["b"])
+            }
+        }
+        #expect(log.reads.count == 2)
+    }
+
+    @Test("Every file is read when there are more than are read at once")
+    func manyFiles() async throws {
+        let folder = try TempFolder()
+        let ids = (0..<25).map { "reply-\($0)" }
+        for id in ids { try folder.write(line(id, "2026-03-09T10:00:00Z"), to: "projects/\(id).jsonl", modified: recent) }
+        let reader = HistoryReader(subfolders: ["projects"]) { _ in ClaudeTranscriptParser() }
+        #expect(await Set(reader.replies(in: folder.url, since: start).map(\.id)) == Set(ids))
+    }
+
     @Test("A file rewritten shorter than what was read is read from the start")
     func rewrittenShorter() async throws {
         let folder = try TempFolder()
@@ -257,5 +287,42 @@ struct HistoryReaderTests {
         let replies = await reader.replies(in: folder.url, since: start)
         #expect(replies.map(\.id) == ["sess-A#110"])
         #expect(replies.map(\.model) == ["gpt-6.3-astra"])
+    }
+}
+
+@Suite("Finding history lines")
+struct JSONLinesTests {
+    private func found(_ text: String, _ markers: [String]) -> [String] {
+        jsonLines(Data(text.utf8), containing: markers.map { Data($0.utf8) }).map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    @Test("Lines with a marker come back whole, once and in order", arguments: [
+        ("xA\nb\nAx\n", ["A"], ["xA", "Ax"]),
+        ("A\nB\nc\nBA\nA", ["A", "B"], ["A", "B", "BA", "A"]),
+        ("AAA\n\n\nA\n", ["A"], ["AAA", "A"]),
+        ("none\nhere\n", ["A"], []),
+        ("", ["A"], []),
+        ("A", ["A"], ["A"]),
+        ("lo\nng\nlong\n", ["long"], ["long"]),
+    ])
+    func findsLines(text: String, markers: [String], lines: [String]) {
+        #expect(found(text, markers) == lines)
+    }
+
+    @Test("Part of a larger file is searched on its own")
+    func slice() {
+        let data = Data("A1\nA2\nA3\n".utf8)
+        #expect(jsonLines(data[3..<6], containing: [Data("A".utf8)]).map { String(decoding: $0, as: UTF8.self) } == ["A2"])
+    }
+
+    @Test("It agrees with splitting every line, on text made of the parts that could confuse it")
+    func agreesWithSplitting() {
+        let parts = ["A", "B", "AB", "x", "\n", "\n\n", "é", "{}"]
+        var state: UInt64 = 7
+        for _ in 0..<500 {
+            let text = (0..<40).map { _ in state = state &* 6_364_136_223_846_793_005 &+ 1; return parts[Int(state >> 33) % parts.count] }.joined()
+            let expected = text.split(separator: "\n").map(String.init).filter { $0.contains("AB") || $0.contains("x") }
+            #expect(found(text, ["AB", "x"]) == expected)
+        }
     }
 }
