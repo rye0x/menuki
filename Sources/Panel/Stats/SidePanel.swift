@@ -6,15 +6,34 @@ let SIDE_PANEL_GAP: CGFloat = 10
 /// A quick fade in; opening on hover happens often, so no movement.
 let SIDE_PANEL_FADE_SECONDS: Double = 0.12
 
+/// Where a side panel goes, and how wide it is.
+struct SidePanelFit: Equatable {
+    let x: CGFloat
+    let width: CGFloat
+}
+
+/// Right of the panel, as wide as the room there allows within `widths`. Left of it, at full width, only when
+/// even the narrowest wouldn't fit on the right.
+func fitSidePanel(beside panel: NSRect, widths: ClosedRange<CGFloat>, screen: NSRect) -> SidePanelFit {
+    let right = panel.maxX + SIDE_PANEL_GAP
+    let room = screen.maxX - right
+    guard room >= widths.lowerBound else {
+        return SidePanelFit(x: panel.minX - SIDE_PANEL_GAP - widths.upperBound, width: widths.upperBound)
+    }
+    return SidePanelFit(x: right, width: min(room, widths.upperBound))
+}
+
 /// Shows `content` beside the menu bar panel: no arrow, lined up with the view it's the background of,
-/// on the side with room, and closed with the panel.
+/// sized to the room there, and closed with the panel.
 struct SidePanel<Content: View>: NSViewRepresentable {
     @Binding var isPresented: Bool
+    let widths: ClosedRange<CGFloat>
     /// How far the side panel's top sits above the anchor's top, so a title inside it can line up with one in the anchor.
     let raisedBy: CGFloat
     /// Called as the pointer enters and leaves the side panel, so the row can keep it open.
     let onHover: (Bool) -> Void
-    @ViewBuilder let content: () -> Content
+    /// Builds the content at the width that fits.
+    @ViewBuilder let content: (CGFloat) -> Content
 
     func makeNSView(context: Context) -> NSView { NSView() }
 
@@ -23,7 +42,7 @@ struct SidePanel<Content: View>: NSViewRepresentable {
         controller.onHover = onHover
         controller.onClose = { isPresented = false }
         if isPresented {
-            controller.show(AnyView(content()), beside: anchor, raisedBy: raisedBy)
+            controller.show({ AnyView(content($0)) }, beside: anchor, widths: widths, raisedBy: raisedBy)
         } else {
             controller.close()
         }
@@ -42,12 +61,15 @@ final class SidePanelController {
     private var host: HoverHostingView?
     private var parentObserver: NSObjectProtocol?
 
-    func show(_ content: AnyView, beside anchor: NSView, raisedBy: CGFloat) {
+    func show(_ content: (CGFloat) -> AnyView, beside anchor: NSView, widths: ClosedRange<CGFloat>, raisedBy: CGFloat) {
         guard let parent = anchor.window else { return }
+        let screen = parent.screen?.visibleFrame ?? .infinite
+        let fit = fitSidePanel(beside: parent.frame, widths: widths, screen: screen)
         let window = self.window ?? makeWindow()
-        host?.rootView = content
+        host?.rootView = content(fit.width)
         host?.onHover = { [weak self] in self?.onHover($0) }
-        window.setFrame(frame(for: host?.fittingSize ?? .zero, beside: anchor, in: parent, raisedBy: raisedBy), display: true)
+        let size = CGSize(width: fit.width, height: host?.fittingSize.height ?? 0)
+        window.setFrame(frame(for: size, x: fit.x, beside: anchor, in: parent, screen: screen, raisedBy: raisedBy), display: true)
         guard window.parent == nil else { return }
         parent.addChildWindow(window, ordered: .above)
         fadeIn(window)
@@ -75,13 +97,10 @@ final class SidePanelController {
         return window
     }
 
-    /// Right of the panel, or left when the screen ends there. Its top sits `raisedBy` above the anchor's
+    /// Its top sits `raisedBy` above the anchor's
     /// top and it grows downward, moving only as far as it must to stay on screen.
-    private func frame(for size: CGSize, beside anchor: NSView, in parent: NSWindow, raisedBy: CGFloat) -> NSRect {
+    private func frame(for size: CGSize, x: CGFloat, beside anchor: NSView, in parent: NSWindow, screen: NSRect, raisedBy: CGFloat) -> NSRect {
         let anchorFrame = parent.convertToScreen(anchor.convert(anchor.bounds, to: nil))
-        let screen = parent.screen?.visibleFrame ?? .infinite
-        let right = parent.frame.maxX + SIDE_PANEL_GAP
-        let x = right + size.width <= screen.maxX ? right : parent.frame.minX - SIDE_PANEL_GAP - size.width
         let top = min(anchorFrame.maxY + raisedBy, screen.maxY)
         let y = max(top - size.height, screen.minY)
         return NSRect(origin: CGPoint(x: x, y: y), size: size)

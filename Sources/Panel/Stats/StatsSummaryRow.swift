@@ -1,6 +1,8 @@
 import SwiftUI
 
-let STATS_DETAILS_WIDTH: CGFloat = 248
+/// The details card fits the room beside the panel: this wide when it can be, narrower near the screen's edge,
+/// down to where its numbers would start to squeeze.
+let STATS_DETAILS_WIDTHS: ClosedRange<CGFloat> = 212...236
 /// Inside the details card. The card's top sits this far above the account's title, so the two titles line up.
 let STATS_DETAILS_PADDING: CGFloat = 14
 /// Hover this long before the details open, so moving the pointer across the panel doesn't flash them.
@@ -84,6 +86,7 @@ struct StatsSummaryRow: View {
 struct StatsDetailsCard: View {
     let account: AccountConfig
     let stats: UsageStats
+    let width: CGFloat
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -95,7 +98,7 @@ struct StatsDetailsCard: View {
             StatsDetail(stats: stats, tint: account.tint)
         }
         .padding(STATS_DETAILS_PADDING)
-        .frame(width: STATS_DETAILS_WIDTH)
+        .frame(width: width)
         .foregroundStyle(PANEL_TEXT.primary, PANEL_TEXT.secondary, PANEL_TEXT.tertiary)
         .background(PanelGlass())
         .environment(\.colorScheme, .dark)

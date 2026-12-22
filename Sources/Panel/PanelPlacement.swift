@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Where the panel's left edge goes so the details card fits on its right. The panel moves left only as far
+/// Where the panel's left edge goes so the details card, at its narrowest, fits on its right. The panel moves left only as far
 /// as the card needs, and only while it still sits under its menu bar item, as menus near the screen's edge do.
 /// With less room than that it stays put, and the card opens on the left.
 func panelX(openedAt x: CGFloat, panelWidth: CGFloat, itemWidth: CGFloat, detailsWidth: CGFloat, screen: NSRect) -> CGFloat {
@@ -29,7 +29,7 @@ private final class PanelPlacementView: NSView {
     @objc private func makeRoomForDetails() {
         guard let window, let screen = window.screen, let menuBarItemWidth else { return }
         let x = panelX(openedAt: window.frame.minX, panelWidth: window.frame.width, itemWidth: menuBarItemWidth,
-                       detailsWidth: STATS_DETAILS_WIDTH, screen: screen.visibleFrame)
+                       detailsWidth: STATS_DETAILS_WIDTHS.lowerBound, screen: screen.visibleFrame)
         guard x != window.frame.minX else { return }
         window.setFrameOrigin(CGPoint(x: x, y: window.frame.minY))
     }

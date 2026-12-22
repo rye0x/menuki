@@ -25,8 +25,9 @@ struct AccountSection: View {
 
     @ViewBuilder private var details: some View {
         if let weekStats = stats.stats[account.id], weekStats.replyCount > 0 {
-            SidePanel(isPresented: $hover.isPresented, raisedBy: STATS_DETAILS_PADDING, onHover: hover.pointerOnDetails) {
-                StatsDetailsCard(account: account, stats: weekStats)
+            SidePanel(isPresented: $hover.isPresented, widths: STATS_DETAILS_WIDTHS, raisedBy: STATS_DETAILS_PADDING,
+                      onHover: hover.pointerOnDetails) { width in
+                StatsDetailsCard(account: account, stats: weekStats, width: width)
             }
         }
     }
