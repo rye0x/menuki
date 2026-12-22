@@ -6,7 +6,7 @@ let STATS_DETAILS_WIDTHS: ClosedRange<CGFloat> = 212...236
 /// Inside the details card. The card's top sits this far above the account's title, so the two titles line up.
 let STATS_DETAILS_PADDING: CGFloat = 14
 /// Hover this long before the details open, so moving the pointer across the panel doesn't flash them.
-let STATS_HOVER_DELAY: Duration = .milliseconds(300)
+let STATS_HOVER_DELAY: Duration = .milliseconds(150)
 /// Grace period to move the pointer from the row into the details.
 let STATS_LEAVE_DELAY: Duration = .milliseconds(250)
 
