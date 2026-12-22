@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 
 private func account(_ name: String, label: String, provider: Provider = .claudeCode, shown: Bool = true) -> AccountConfig {
@@ -51,6 +51,14 @@ struct AccountStateTests {
         #expect(full.percent(for: .highest) == 92)
     }
 
+    @Test("A plan counted by the month shows its month where the week goes")
+    func monthStandsInForWeek() {
+        let month = UsageWindow(id: "m", kind: .monthly, title: "Month", percent: 33, resetsAt: nil)
+        let week = UsageWindow(id: "w", kind: .weekly, title: "Week", percent: 61, resetsAt: nil)
+        #expect(AccountState(loginID: "x", windows: [month]).percent(for: .weekly) == 33)
+        #expect(AccountState(loginID: "x", windows: [month, week]).percent(for: .weekly) == 61)
+    }
+
     @Test("A missing window gives no value")
     func missingWindows() {
         #expect(state(session: 5).percent(for: .weekly) == nil)
@@ -69,6 +77,33 @@ struct AccountStateTests {
         #expect(warningColor(75) == WARN)
         #expect(warningColor(89.9) == WARN)
         #expect(warningColor(90) == DANGER)
+    }
+}
+
+@Suite("Menu bar image")
+@MainActor
+struct MenuBarImageTests {
+    private func filled(_ color: NSColor) -> NSImage {
+        NSImage(size: NSSize(width: 10, height: 10), flipped: false) { color.setFill(); $0.fill(); return true }
+    }
+
+    /// Draws the image in a view with the given appearance, as each display's menu bar does, and reads its brightness.
+    private func brightness(of image: NSImage, in name: NSAppearance.Name) throws -> CGFloat {
+        let view = NSImageView(image: image)
+        view.frame = NSRect(x: 0, y: 0, width: 10, height: 10)
+        view.appearance = NSAppearance(named: name)
+        let bitmap = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        return try #require(bitmap.colorAt(x: 5, y: 5)?.usingColorSpace(.sRGB)).redComponent
+    }
+
+    @Test("One image is dark on a light menu bar and light on a dark one, in any order")
+    func followsEachMenuBar() throws {
+        let image = menuBarImage(light: filled(.black), dark: filled(.white))
+        #expect(try brightness(of: image, in: .vibrantDark) == 1)
+        #expect(try brightness(of: image, in: .vibrantLight) == 0)
+        #expect(try brightness(of: image, in: .vibrantDark) == 1)
+        #expect(!image.isTemplate)
     }
 }
 
