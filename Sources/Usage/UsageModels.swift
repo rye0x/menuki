@@ -21,10 +21,14 @@ struct AccountState {
     var plan: String?
     var windows: [UsageWindow] = []
     var fetchedAt: Date?
+    /// The last attempt, whether or not it worked.
+    var checkedAt: Date?
     var problem: String?
     /// The problem is a missing or expired login, which Settings → Accounts can fix.
     var isLoginProblem = false
     var nextFetchAllowed: Date = .distantPast
+    /// The last check failed for a reason that passes by itself, so the next one needn't wait a full interval.
+    var retriesEarly = false
     var rateLimitStreak = 0
 
     func window(for metric: MenuBarMetric) -> UsageWindow? {
@@ -42,7 +46,7 @@ struct AccountState {
 enum FetchResult {
     case success(plan: String?, windows: [UsageWindow])
     case rateLimited(retryAfter: TimeInterval?)
-    case failure(String, isLoginProblem: Bool = false)
+    case failure(String, isLoginProblem: Bool = false, isConnectionProblem: Bool = false)
 }
 
 enum UsageError: LocalizedError {
