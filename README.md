@@ -48,11 +48,10 @@ Works with **Claude Code** and **Codex (ChatGPT)**, plus, in beta, **Cursor** (n
 ### With Homebrew
 
 ```sh
-brew tap rye0x/tap
 brew install --cask rye0x/tap/menuki
 ```
 
-Then open Menuki and allow it as in step 3. `brew upgrade --cask rye0x/tap/menuki` updates it.
+Press **y** when Homebrew asks to trust the cask, then open Menuki and allow it as in step 3. If you already have Menuki from the DMG, quit it and add `--force` after `--cask`, so Homebrew can replace it; your accounts and settings stay. `brew upgrade --cask rye0x/tap/menuki` updates it.
 
 ### Coming from Tokki?
 
