@@ -2,7 +2,7 @@ import Foundation
 
 /// What a limit window measures, whatever the provider calls it.
 enum WindowKind: Int, Comparable {
-    case session, weekly, other
+    case session, weekly, monthly, other
 
     static func < (lhs: WindowKind, rhs: WindowKind) -> Bool { lhs.rawValue < rhs.rawValue }
 }
@@ -29,7 +29,8 @@ struct AccountState {
 
     func window(for metric: MenuBarMetric) -> UsageWindow? {
         switch metric {
-        case .weekly: return windows.first { $0.kind == .weekly }
+        // A plan counted by the month has no week, so its month stands in.
+        case .weekly: return windows.first { $0.kind == .weekly } ?? windows.first { $0.kind == .monthly }
         case .session: return windows.first { $0.kind == .session }
         case .highest: return windows.max { $0.percent < $1.percent }
         }
@@ -47,12 +48,16 @@ enum FetchResult {
 enum UsageError: LocalizedError {
     case notSignedIn(tool: String, folder: String)
     case tokenExpired(tool: String, folder: String)
+    case noPlan(tool: String)
+    case needsTool(String)
     case keychainDenied, http(Int), badResponse
 
     var errorDescription: String? {
         switch self {
         case .notSignedIn(let tool, let folder): return "No \(tool) login in \(folder)."
         case .tokenExpired(let tool, let folder): return "Login expired. Open \(tool) for \(folder) once."
+        case .noPlan(let tool): return "No active \(tool) plan on this account."
+        case .needsTool(let tool): return "Install or update \(tool)."
         case .keychainDenied: return "Keychain access was denied."
         case .http(let code): return "Usage service returned HTTP \(code)."
         case .badResponse: return "Unexpected response from the usage service."
@@ -61,8 +66,8 @@ enum UsageError: LocalizedError {
 
     var isLoginProblem: Bool {
         switch self {
-        case .notSignedIn, .tokenExpired: return true
-        case .keychainDenied, .http, .badResponse: return false
+        case .notSignedIn, .tokenExpired, .needsTool: return true
+        case .noPlan, .keychainDenied, .http, .badResponse: return false
         }
     }
 }

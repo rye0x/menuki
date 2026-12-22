@@ -20,7 +20,7 @@ struct SetupSteps: View {
                 }
             }
             StepCard(number: setup.aliasLine == nil ? 1 : 2, title: "Sign in",
-                     done: email.map { "Signed in as \($0)" }) {
+                     done: email.map { setup.provider == .gemini ? "Antigravity is set up" : "Signed in as \($0)" }) {
                 SignInInstructions(setup: setup, shortcut: shortcut, isGuided: true)
             }
         }
@@ -69,7 +69,7 @@ struct SignInInstructions: View {
 
     var body: some View {
         CommandBox(command: setup.signInCommand(usesShortcut: usesShortcut))
-        Text(setup.provider.signInHint)
+        Text(LocalizedStringKey(setup.provider.signInHint))
     }
 }
 

@@ -27,7 +27,7 @@ struct AccountsPage: View {
             }
             if accounts.accounts.isEmpty {
                 SettingsCard {
-                    Text("No accounts yet. Menuki shows you how to sign in to Claude Code or Codex, step by step.")
+                    Text("No accounts yet. Menuki shows you how to sign in to Claude Code, Codex, Cursor or Gemini, step by step.")
                         .foregroundStyle(.secondary)
                     Button("Set Up an Account") { accounts.showsLoginSetup = true }
                 }

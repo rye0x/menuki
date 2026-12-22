@@ -39,6 +39,7 @@ struct LoginSetupSheet: View {
             serviceSection
             accountSection
             if let setup { SetupSteps(setup: setup, email: email) }
+            if provider.isBeta { BetaNote(provider: provider) }
             footer
         }
         .padding(PAGE_PADDING)
@@ -47,6 +48,11 @@ struct LoginSetupSheet: View {
         .animation(.snappy(duration: 0.2), value: usesMainLogin)
         .onAppear { usesMainLogin = !store.hasAccount(for: LoginSetup(provider: provider, configDir: "")) }
         .task(id: setup) { await watchLogin() }
+    }
+
+    private func select(_ option: Provider) {
+        provider = option
+        if !option.supportsSeveralLogins { usesMainLogin = true }
     }
 
     private var header: some View {
@@ -62,7 +68,7 @@ struct LoginSetupSheet: View {
             SectionLabel(text: "Service")
             LazyVGrid(columns: [GridItem(.adaptive(minimum: SERVICE_TILE_MIN_WIDTH), spacing: 8)], spacing: 8) {
                 ForEach(Provider.allCases) { option in
-                    ServiceTile(provider: option, isSelected: option == provider) { provider = option }
+                    ServiceTile(provider: option, isSelected: option == provider) { select(option) }
                 }
             }
         }
@@ -72,11 +78,16 @@ struct LoginSetupSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionLabel(text: "Account")
             HStack(spacing: 12) {
-                Picker("Account", selection: $usesMainLogin) {
-                    Text("Main login").tag(true)
-                    Text("Another account").tag(false)
+                if provider.supportsSeveralLogins {
+                    Picker("Account", selection: $usesMainLogin) {
+                        Text("Main login").tag(true)
+                        Text("Another account").tag(false)
+                    }
+                    .pickerStyle(.segmented).labelsHidden().fixedSize()
+                } else {
+                    Text("\(provider.toolName) supports one account at a time.")
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
                 }
-                .pickerStyle(.segmented).labelsHidden().fixedSize()
                 if !usesMainLogin {
                     TextField("Name", text: $name, prompt: Text("Work"))
                         .textFieldStyle(.roundedBorder)
@@ -134,6 +145,7 @@ private struct ServiceTile: View {
             HStack(spacing: 10) {
                 BrandLogoView(logo: provider.logo, size: SERVICE_LOGO_SIZE)
                 Text(provider.displayName).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
+                if provider.isBeta { BetaTag() }
                 Spacer(minLength: 0)
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(themeAccent)
@@ -150,6 +162,29 @@ private struct ServiceTile: View {
         }
         .buttonStyle(PressableStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// Marks a service that hasn't been checked with a real account yet.
+private struct BetaTag: View {
+    var body: some View {
+        Text("Beta")
+            .font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
+            .padding(.horizontal, 6).padding(.vertical, 1.5)
+            .background(.primary.opacity(0.1), in: Capsule())
+    }
+}
+
+/// Asks for a report when a beta service's numbers look wrong.
+struct BetaNote: View {
+    let provider: Provider
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text("\(provider.tag) is in beta. Do its numbers look wrong?")
+            Link("Report a problem", destination: ISSUES_URL)
+        }
+        .font(.system(size: 11.5)).foregroundStyle(.secondary)
     }
 }
 

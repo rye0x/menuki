@@ -5,7 +5,7 @@ let LOGO_SIZE: CGFloat = 14
 
 /// A provider logo bundled in Resources/Logos. Resources/Logos/README.md lists the sources.
 enum BrandLogo: String, CaseIterable, Identifiable {
-    case claude, openai
+    case claude, openai, cursor, gemini
 
     var id: String { rawValue }
 
@@ -13,14 +13,16 @@ enum BrandLogo: String, CaseIterable, Identifiable {
         switch self {
         case .claude: return "Claude"
         case .openai: return "ChatGPT"
+        case .cursor: return "Cursor"
+        case .gemini: return "Gemini"
         }
     }
 
 
 
 
-    /// The OpenAI mark is monochrome: black on light backgrounds, white on dark.
-    var isMonochrome: Bool { self == .openai }
+    /// Every mark but Claude's is monochrome: black on light backgrounds, white on dark.
+    var isMonochrome: Bool { self != .claude }
 
     var image: NSImage? { Self.IMAGES[self] ?? nil }
 

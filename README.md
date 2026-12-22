@@ -33,7 +33,7 @@
 - **Get a heads-up.** A notification when a limit nears its end, hits it, or refills, with a little "minuuukii!" call by default. Choose when refills notify you and which sound plays, from Menuki's own, the Mac's, or one you add, for every account or each one.
 - **Make it yours.** Eleven menu bar styles, six color themes, dark or light.
 
-Works with **Claude Code** and **Codex (ChatGPT)** on macOS. More services, and native **Windows** and **Linux** versions, are on the [roadmap](docs/ROADMAP.md).
+Works with **Claude Code** and **Codex (ChatGPT)**, plus, in beta, **Cursor** (now called Grok Build) and **Gemini** (through Antigravity) on macOS. Beta services haven't been tested with real accounts yet; [tell us](https://github.com/rye0x/menuki/issues) if a number looks wrong. More services, and native **Windows** and **Linux** versions, are on the [roadmap](docs/ROADMAP.md).
 
 ## Install
 
@@ -49,11 +49,11 @@ Works with **Claude Code** and **Codex (ChatGPT)** on macOS. More services, and 
 
 Tokki is now Menuki. Install Menuki as above, then quit Tokki and move it to the Trash. On its first launch Menuki brings over your accounts, theme, menu bar style and notification settings, so there's nothing to set up again. If Tokki opened at login, remove it in **System Settings → General → Login Items** and turn **Launch at login** on in Menuki's General settings.
 
-Needs macOS 14 or later on an Apple Silicon Mac. On first launch Menuki adds every Claude Code and Codex login it finds on your Mac.
+Needs macOS 14 or later on an Apple Silicon Mac. On first launch Menuki adds every Claude Code, Codex and Cursor login it finds on your Mac.
 
 ## Setup
 
-Install [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://github.com/openai/codex), open Menuki, and it finds every login already on your Mac.
+Install [Claude Code](https://code.claude.com/docs/en/setup), [Codex](https://github.com/openai/codex) or the Grok Build command-line tool (`grok`, for Cursor accounts), open Menuki, and it finds every login already on your Mac.
 
 To add an account, open **Settings → Accounts → Add Account**. It's a guide: Menuki shows each command with a **Copy** button, **Open Terminal** opens Terminal, and you paste and run the commands yourself. Menuki never runs anything for you.
 
@@ -65,7 +65,7 @@ To add an account, open **Settings → Accounts → Add Account**. It's a guide:
    source ~/.zshrc
    ```
 
-3. **Sign in.** Run `claude-work` (or `claude` for your main login) and sign in; type `/login` if it doesn't ask. For Codex, run `codex-work login`. Menuki shows "Signed in as …" as soon as it sees the login.
+3. **Sign in.** Run `claude-work` (or `claude` for your main login) and sign in; type `/login` if it doesn't ask. For Codex, run `codex-work login`; for Cursor, `grok-work login`. Menuki shows "Signed in as …" as soon as it sees the login.
 4. **Click Add Account.** The first time Menuki checks a Claude login, macOS asks whether `security` may use "Claude Code-credentials". Enter your Mac password and click **Always Allow**.
 
 An account that isn't signed in shows a **Sign In…** button next to its login in **Settings → Accounts**, with the command to run.
@@ -77,6 +77,8 @@ An account that isn't signed in shows a **Sign In…** button next to its login 
 | No Claude Code login | That folder was never signed in. Click **Open Settings** under the message, then **Sign In…** for the command to run, or pick another login. |
 | Keychain access was denied | Quit and reopen Menuki, then click **Always Allow** when macOS asks. |
 | No Codex login | Click **Open Settings**, then **Sign In…** for the command to run, or pick another login. |
+| No Cursor login | Menuki reads the login of the `grok` command-line tool, not the Cursor app's. Run `grok login` and sign in with your Cursor account. |
+| Install or update Antigravity CLI | Gemini limits come from Google's [Antigravity CLI](https://antigravity.google/docs/cli/getting-started). Install it, then run `agy login`. |
 | Login expired | Open Claude Code, or run `codex`, for that account once. Menuki picks up the renewed login. **Open Settings** takes you to the account. |
 | Rate limited | The service limits how often usage can be checked. Menuki waits and tries again on its own. |
 

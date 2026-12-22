@@ -7,6 +7,8 @@ func fetchUsage(for account: AccountConfig) async -> FetchResult {
         switch account.provider {
         case .claudeCode: return try await fetchClaudeUsage(for: account)
         case .codex: return try await fetchCodexUsage(for: account)
+        case .cursor: return try await fetchCursorUsage(for: account)
+        case .gemini: return try await fetchGeminiUsage()
         }
     } catch {
         return .failure(error.localizedDescription, isLoginProblem: (error as? UsageError)?.isLoginProblem ?? false)

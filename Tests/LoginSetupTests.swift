@@ -2,14 +2,15 @@ import Foundation
 import Testing
 
 /// Runs `command` as if pasted into a new Terminal window using `shell`: an interactive shell that reads the
-/// user's profile first and expands aliases. HOME is `home`, PATH holds the fake tools, and both tools' folder
-/// variables are already set, as a user's environment might. Returns the exit status.
+/// user's profile first and expands aliases. HOME is `home`, PATH holds the fake tools, and every tool's folder
+/// variable is already set, as a user's environment might. Returns the exit status.
 private func paste(_ command: String, into shell: String = "/bin/zsh", home: TempFolder) throws -> Int32 {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: shell)
     process.arguments = startupArguments(for: shell, home: home) + ["-c", command]
     process.environment = ["HOME": home.url.path, "PATH": "\(home.url.path)/bin:/usr/bin:/bin",
-                           "CLAUDE_CONFIG_DIR": "/already/set", "CODEX_HOME": "/already/set"]
+                           "CLAUDE_CONFIG_DIR": "/already/set", "CODEX_HOME": "/already/set",
+                           "GROK_HOME": "/already/set"]
     process.standardOutput = FileHandle.nullDevice
     process.standardError = FileHandle.nullDevice
     try process.run()
@@ -25,12 +26,12 @@ private func startupArguments(for shell: String, home: TempFolder) -> [String] {
         : ["-d", "-i", "-l"]
 }
 
-/// Stand-ins for `claude` and `codex` in ~/bin that record the folder they were given and their arguments.
+/// Stand-ins for `claude`, `codex` and `grok` in ~/bin that record the folder they were given and their arguments.
 private func installFakeTools(in home: TempFolder) throws {
     for name in Provider.allCases.map(\.command) {
         let tool = try home.write("""
             #!/bin/sh
-            echo "CLAUDE=${CLAUDE_CONFIG_DIR-unset} CODEX=${CODEX_HOME-unset} ARGS=$*" > "$HOME/ran.txt"
+            echo "CLAUDE=${CLAUDE_CONFIG_DIR-unset} CODEX=${CODEX_HOME-unset} GROK=${GROK_HOME-unset} ARGS=$*" > "$HOME/ran.txt"
             """, to: "bin/\(name)")
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
     }
@@ -40,11 +41,12 @@ private func lastRun(in home: TempFolder) throws -> String {
     try String(contentsOf: home.url.appendingPathComponent("ran.txt"), encoding: .utf8)
 }
 
-/// What the fake tool records when it runs with `folder` for `provider`, the other tool's variable untouched.
+/// What the fake tool records when it runs with `folder` for `provider`, the other tools' variables untouched.
 private func ranWith(_ provider: Provider, folder: String, args: String = "") -> String {
     let claude = provider == .claudeCode ? folder : "/already/set"
     let codex = provider == .codex ? folder : "/already/set"
-    return "CLAUDE=\(claude) CODEX=\(codex) ARGS=\(args)\n"
+    let grok = provider == .cursor ? folder : "/already/set"
+    return "CLAUDE=\(claude) CODEX=\(codex) GROK=\(grok) ARGS=\(args)\n"
 }
 
 @Suite("Login setup")
@@ -70,7 +72,10 @@ struct LoginSetupTests {
     @Test("Every service has what the setup guide needs, so a new one shows up complete", arguments: Provider.allCases)
     func serviceIsComplete(provider: Provider) {
         #expect(!provider.command.isEmpty && !provider.command.contains(" "))
-        #expect(provider.configEnvVar.range(of: "^[A-Z_]+$", options: .regularExpression) != nil)
+        // A tool without a folder variable keeps one login, so the guide must not offer another account.
+        let hasFolderVariable = provider.configEnvVar.range(of: "^[A-Z_]+$", options: .regularExpression) != nil
+        #expect(hasFolderVariable == (provider != .gemini))
+        #expect((LoginSetup(provider: provider, accountName: "Work") != nil) == hasFolderVariable)
         #expect(!provider.signInHint.isEmpty)
         let others = Provider.allCases.filter { $0 != provider }
         #expect(!others.contains { $0.extraFolderPrefix == provider.extraFolderPrefix || $0.command == provider.command })
@@ -107,7 +112,7 @@ struct LoginSetupTests {
     }
 
     @Test("Pasting the shortcut commands keeps the profile and makes the shortcut work",
-          arguments: [("/bin/zsh", ".zshrc"), ("/bin/bash", ".bash_profile")], Provider.allCases)
+          arguments: [("/bin/zsh", ".zshrc"), ("/bin/bash", ".bash_profile")], Provider.allCases.filter(\.supportsSeveralLogins))
     func shortcutCommandsWork(shell: (path: String, profile: String), provider: Provider) throws {
         let home = try TempFolder()
         try installFakeTools(in: home)
@@ -124,7 +129,7 @@ struct LoginSetupTests {
         #expect(profile.defines(setup.shortcutName ?? "?"))
         #expect(try paste(setup.signInCommand(), into: shell.path, home: home) == 0)
         #expect(try lastRun(in: home) == ranWith(provider, folder: "\(home.url.path)/.\(provider.command)-work",
-                                                  args: provider == .codex ? "login" : ""))
+                                                  args: provider == .claudeCode ? "" : "login"))
     }
 
     @Test("Without a shortcut, the sign-in command spells out a folder with spaces and quotes")
@@ -207,7 +212,7 @@ struct ShortcutStateTests {
         #expect(try state(of: work, profileText: "export A=1\n\(line)\n") == .ready)
     }
 
-    @Test("The shortcut Menuki shows is ready once it's in the profile", arguments: Provider.allCases)
+    @Test("The shortcut Menuki shows is ready once it's in the profile", arguments: Provider.allCases.filter(\.supportsSeveralLogins))
     func ownLineIsReady(provider: Provider) throws {
         let setup = try #require(LoginSetup(provider: provider, accountName: "Work"))
         #expect(try state(of: setup, profileText: (setup.aliasLine ?? "") + "\n") == .ready)

@@ -25,6 +25,7 @@ struct LoginFolder: Identifiable, Hashable {
     /// The default folder plus every sibling folder the tool has been signed in to.
     static func detectAll(for provider: Provider) -> [LoginFolder] {
         guard !Demo.isEnabled else { return Demo.folders.filter { $0.provider == provider } }
+        guard provider.supportsSeveralLogins else { return [LoginFolder(provider: provider, configDir: "")] }
         let home = NSHomeDirectory()
         let entries = (try? FileManager.default.contentsOfDirectory(atPath: home)) ?? []
         let extra = entries
@@ -44,6 +45,8 @@ struct LoginFolder: Identifiable, Hashable {
         switch provider {
         case .claudeCode: return claudeEmail(configDir: configDir)
         case .codex: return codexEmail(configDir: configDir)
+        case .cursor: return cursorEmail(configDir: configDir)
+        case .gemini: return geminiAccount
         }
     }
 
@@ -58,8 +61,23 @@ struct LoginFolder: Identifiable, Hashable {
     }
 
     private static func codexEmail(configDir: String) -> String? {
-        let folder = configDir.isEmpty ? Provider.codex.defaultFolder : configDir
-        let url = URL(fileURLWithPath: (folder as NSString).expandingTildeInPath)
-        return try? readCodexAuth(in: url).email
+        try? readCodexAuth(in: folderURL(.codex, configDir: configDir)).email
+    }
+
+    private static func cursorEmail(configDir: String) -> String? {
+        guard let auth = try? readCursorAuth(in: folderURL(.cursor, configDir: configDir)) else { return nil }
+        return auth.email ?? CURSOR_UNNAMED_LOGIN
+    }
+
+    /// Antigravity's login is in the Keychain, so this only tells that the tool is installed and was opened here;
+    /// checking usage finds out whether it's signed in.
+    private static var geminiAccount: String? {
+        let folder = folderURL(.gemini, configDir: "").path
+        return findAntigravity() != nil && FileManager.default.fileExists(atPath: folder) ? GEMINI_UNNAMED_LOGIN : nil
+    }
+
+    private static func folderURL(_ provider: Provider, configDir: String) -> URL {
+        let folder = configDir.isEmpty ? provider.defaultFolder : configDir
+        return URL(fileURLWithPath: (folder as NSString).expandingTildeInPath)
     }
 }

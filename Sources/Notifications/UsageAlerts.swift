@@ -55,5 +55,6 @@ func alertText(_ alert: UsageAlert, accountName: String) -> (title: String, body
 
 private func resetSentence(_ date: Date?) -> String? {
     guard let date, date > .now else { return nil }
+    if date.timeIntervalSinceNow >= 7 * 86_400 { return "Resets \(date.formatted(.dateTime.month(.abbreviated).day()))." }
     return "Resets \(date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))."
 }

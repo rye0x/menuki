@@ -64,9 +64,9 @@ final class AccountsStore: ObservableObject {
         UserDefaults.standard.string(forKey: DEFAULTS_KEY).flatMap(SavedAccounts.decode)
     }
 
-    /// First run: one account per Claude Code folder, and per signed-in Codex folder, found on this Mac.
+    /// First run: one account per Claude Code folder, and per signed-in Codex or Grok Build folder, found on this Mac.
     private static func defaultAccounts() -> [AccountConfig] {
-        let folders = LoginFolder.detectAll(for: .claudeCode) + LoginFolder.signedIn(for: .codex)
+        let folders = LoginFolder.detectAll(for: .claudeCode) + LoginFolder.signedIn(for: .codex) + LoginFolder.signedIn(for: .cursor)
         let palette = AccentColor.allCases
         return folders.enumerated().map { index, folder in
             let name = defaultAccountName(for: folder)

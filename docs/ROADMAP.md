@@ -8,8 +8,8 @@ Where Menuki is going. Nothing here is promised or dated; open an issue to ask f
 |----------|--------|-------|
 | Claude Code | ✅ Supported | Session, weekly and per-model limits; 7-day stats with estimated cost |
 | Codex (ChatGPT) | ✅ Supported | Session and weekly limits; 7-day token stats |
-| Gemini CLI | 🚧 Investigating | Google stopped serving the CLI's quota for personal, AI Pro and Ultra accounts in June 2026; Workspace and Enterprise accounts may still work |
-| Cursor | 🚧 Investigating | Needs Cursor's own login or browser cookies, which conflicts with Menuki's privacy promise; looking for a cleaner way |
+| Cursor (Grok Build) | 🧪 Beta | Monthly or weekly limits, model pools and on-demand spend, through the `grok` command-line login |
+| Gemini | 🧪 Beta | Session and weekly limits through Google's Antigravity CLI (`agy`), which replaced Gemini CLI for personal accounts in June 2026 |
 | Others | 💡 Ideas welcome | Open an issue with the tool you use |
 
 ## Windows and Linux

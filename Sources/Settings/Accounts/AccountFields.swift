@@ -45,7 +45,9 @@ struct AccountFields: View {
                 }
             }
             .labelsHidden()
-            Button("Other…", action: chooseFolder).help("Use another config folder")
+            if account.provider.supportsSeveralLogins {
+                Button("Other…", action: chooseFolder).help("Use another config folder")
+            }
             if !isSignedIn {
                 SignInButton(setup: LoginSetup(provider: account.provider, configDir: account.configDir), folders: $folders)
             }
