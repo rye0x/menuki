@@ -35,3 +35,43 @@ struct PanelPlacementTests {
         #expect(x(openedAt: 1200, on: NSRect(x: -217, y: 982, width: 1920, height: 1080)) == 1197)
     }
 }
+
+/// The same display and panel, with a card that can be 212 to 236 pt wide.
+@Suite("Details beside the panel")
+struct SidePanelFitTests {
+    private let screen = NSRect(x: 0, y: 0, width: 1512, height: 944)
+
+    private func fit(panelAt x: CGFloat, on screen: NSRect) -> SidePanelFit {
+        fitSidePanel(beside: NSRect(x: x, y: 600, width: 248, height: 280), widths: 212...236, screen: screen)
+    }
+
+    @Test("With room to spare it opens on the right at full width")
+    func fullWidth() {
+        #expect(fit(panelAt: 600, on: screen) == SidePanelFit(x: 858, width: 236))
+        #expect(fit(panelAt: 1009, on: screen) == SidePanelFit(x: 1267, width: 236), "the spot from the bug report")
+    }
+
+    @Test("Closer to the edge it narrows to fit, ending at the edge")
+    func narrows() {
+        #expect(fit(panelAt: 1030, on: screen) == SidePanelFit(x: 1288, width: 224))
+        #expect(fit(panelAt: 1042, on: screen) == SidePanelFit(x: 1300, width: 212))
+    }
+
+    @Test("Without room for the narrowest it opens on the left at full width")
+    func opensLeft() {
+        #expect(fit(panelAt: 1043, on: screen) == SidePanelFit(x: 797, width: 236))
+    }
+
+    @Test("A panel that moved to make room always has it")
+    func afterMoving() {
+        for opened in stride(from: CGFloat(900), through: 1217, by: 1) {
+            let x = panelX(openedAt: opened, panelWidth: 248, itemWidth: 73, detailsWidth: 212, screen: screen)
+            #expect(fit(panelAt: x, on: screen).x > x)
+        }
+    }
+
+    @Test("A display to the side of the main one works the same")
+    func otherDisplay() {
+        #expect(fit(panelAt: 1220, on: NSRect(x: -217, y: 982, width: 1920, height: 1080)) == SidePanelFit(x: 1478, width: 225))
+    }
+}
