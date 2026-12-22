@@ -1,5 +1,7 @@
 #!/bin/zsh
-# Packages build/Menuki.app for a release: build/Menuki.zip and build/Menuki.dmg.
+# Packages build/Menuki.app for a release: build/Menuki-<version>.dmg and .zip, named after the app's version.
+# build/Menuki.dmg is a copy of the disk image under a name that never changes: the app's updater (0.6.0 and
+# later) and the website's Download button look for exactly that.
 # The disk image opens to Menuki next to an Applications shortcut, so installing is one drag.
 # Run ./scripts/build.sh first.
 set -euo pipefail
@@ -8,12 +10,17 @@ APP=build/Menuki.app
 VOLUME_NAME="Menuki"
 [[ -d "$APP" ]] || { echo "Build Menuki first: ./scripts/build.sh" >&2; exit 1; }
 
-ditto -c -k --keepParent "$APP" build/Menuki.zip
+VERSION="$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")"
+DMG="build/Menuki-$VERSION.dmg"
+ZIP="build/Menuki-$VERSION.zip"
+
+ditto -c -k --keepParent "$APP" "$ZIP"
 
 STAGING="$(mktemp -d)"
 ditto "$APP" "$STAGING/Menuki.app"
 ln -s /Applications "$STAGING/Applications"
-hdiutil create -volname "$VOLUME_NAME" -srcfolder "$STAGING" -ov -format UDZO -fs HFS+ build/Menuki.dmg >/dev/null
-hdiutil verify build/Menuki.dmg >/dev/null
+hdiutil create -volname "$VOLUME_NAME" -srcfolder "$STAGING" -ov -format UDZO -fs HFS+ "$DMG" >/dev/null
+hdiutil verify "$DMG" >/dev/null
+cp "$DMG" build/Menuki.dmg
 
-echo "Packaged build/Menuki.zip and build/Menuki.dmg"
+echo "Packaged $DMG, $ZIP and build/Menuki.dmg"

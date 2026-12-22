@@ -1,10 +1,12 @@
 #!/bin/zsh
-# Checks build/Menuki.dmg and build/Menuki.zip the way a user gets them: the disk image mounts and shows
+# Checks build/Menuki-<version>.dmg and .zip the way a user gets them: the disk image mounts and shows
 # Menuki next to an Applications shortcut, the zip unpacks, and both hold a signed app with the expected version.
 # Run ./scripts/build.sh and ./scripts/package.sh first. Exits non-zero on the first problem.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 EXPECTED_VERSION="$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
+DMG="Menuki-$EXPECTED_VERSION.dmg"
+ZIP="Menuki-$EXPECTED_VERSION.zip"
 
 fail() { echo "✘ $1" >&2; exit 1; }
 
@@ -14,7 +16,7 @@ check_app() {
   local version; version="$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
   [[ "$version" == "$EXPECTED_VERSION" ]] || fail "$where: version $version, expected $EXPECTED_VERSION"
   [[ -f "$app/Contents/Resources/AppIcon.icns" ]] || fail "$where: app icon missing"
-  for logo in claude openai; do
+  for logo in claude openai cursor gemini; do
     [[ -f "$app/Contents/Resources/Logos/$logo.svg" ]] || fail "$where: $logo logo missing"
   done
   for sound in Menuki Thock Crisp Woodblock; do
@@ -24,19 +26,20 @@ check_app() {
   echo "✔ $where: Menuki $version, signed, with icon, logos and sounds"
 }
 
-[[ -f build/Menuki.dmg ]] || fail "build/Menuki.dmg not found; run ./scripts/package.sh"
-[[ -f build/Menuki.zip ]] || fail "build/Menuki.zip not found; run ./scripts/package.sh"
+[[ -f "build/$DMG" ]] || fail "build/$DMG not found; run ./scripts/package.sh"
+[[ -f "build/$ZIP" ]] || fail "build/$ZIP not found; run ./scripts/package.sh"
+cmp -s "build/$DMG" build/Menuki.dmg || fail "Menuki.dmg isn't a copy of $DMG; the updater and website need it"
 
-hdiutil verify build/Menuki.dmg >/dev/null 2>&1 || fail "Menuki.dmg checksum doesn't verify"
+hdiutil verify "build/$DMG" >/dev/null 2>&1 || fail "$DMG checksum doesn't verify"
 MOUNT="$(mktemp -d)"
-hdiutil attach build/Menuki.dmg -mountpoint "$MOUNT" -nobrowse -readonly -quiet || fail "Menuki.dmg doesn't mount"
+hdiutil attach "build/$DMG" -mountpoint "$MOUNT" -nobrowse -readonly -quiet || fail "$DMG doesn't mount"
 trap 'hdiutil detach "$MOUNT" -quiet || true' EXIT
 [[ -L "$MOUNT/Applications" && "$(readlink "$MOUNT/Applications")" == "/Applications" ]] \
-  || fail "Menuki.dmg: Applications shortcut missing"
-check_app "$MOUNT/Menuki.app" "Menuki.dmg"
+  || fail "$DMG: Applications shortcut missing"
+check_app "$MOUNT/Menuki.app" "$DMG"
 
 UNZIPPED="$(mktemp -d)"
-ditto -x -k build/Menuki.zip "$UNZIPPED" || fail "Menuki.zip doesn't unpack"
-check_app "$UNZIPPED/Menuki.app" "Menuki.zip"
+ditto -x -k "build/$ZIP" "$UNZIPPED" || fail "$ZIP doesn't unpack"
+check_app "$UNZIPPED/Menuki.app" "$ZIP"
 
 echo "✔ Packages verified"

@@ -37,13 +37,22 @@ Works with **Claude Code** and **Codex (ChatGPT)**, plus, in beta, **Cursor** (n
 
 ## Install
 
-1. Download `Menuki.dmg` from the [latest release](https://github.com/rye0x/menuki/releases/latest) and open it.
-2. Drag Menuki onto the Applications shortcut. (Prefer a zip? `Menuki.zip` is there too.)
+1. Download the `.dmg` from the [latest release](https://github.com/rye0x/menuki/releases/latest) and open it.
+2. Drag Menuki onto the Applications shortcut. (Prefer a zip? It's there too.)
 3. Open Menuki. Because it isn't signed with an Apple developer certificate yet, macOS blocks it the first time:
    - **macOS 15 Sequoia and later:** click **Done**, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Menuki. Confirm with your password.
    - **macOS 14 Sonoma:** right-click Menuki → **Open**, then click **Open**.
 
    You only need to do this once.
+
+### With Homebrew
+
+```sh
+brew tap rye0x/tap
+brew install --cask rye0x/tap/menuki
+```
+
+Then open Menuki and allow it as in step 3. `brew upgrade --cask rye0x/tap/menuki` updates it.
 
 ### Coming from Tokki?
 
