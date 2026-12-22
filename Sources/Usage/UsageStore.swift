@@ -1,7 +1,13 @@
 import Combine
 import SwiftUI
 
-let DEFAULT_REFRESH_MINUTES = 30
+let REFRESH_MINUTES_KEY = "refreshMinutes"
+/// Services limit how often usage can be checked, Claude most of all, so the default leaves plenty of room.
+let DEFAULT_REFRESH_MINUTES = 15
+/// How often Menuki looks for accounts due a check. Short, so a new interval or a Mac that just woke
+/// is noticed within seconds; most looks find nothing due and cost nothing.
+let REFRESH_TICK: Duration = .seconds(30)
+let REFRESH_TICK_TOLERANCE: Duration = .seconds(5)
 
 /// Opening the panel refetches unless the data is younger than this.
 let MIN_FETCH_GAP: TimeInterval = 60
@@ -23,12 +29,14 @@ final class UsageStore: ObservableObject {
             .sink { [weak self] _ in Task { await self?.refresh() } }
     }
 
+    /// Keeps the menu bar current while the panel is closed.
     func startAutoRefresh() {
         Task {
+            if Demo.isEnabled { return await pretendRefresh() }
             while !Task.isCancelled {
-                await refresh()
-                let minutes = UserDefaults.standard.object(forKey: "refreshMinutes") as? Int ?? DEFAULT_REFRESH_MINUTES
-                try? await Task.sleep(for: .seconds(minutes * 60))
+                let interval = savedRefreshInterval()
+                await fetchAccounts { isAutoFetchDue($0, every: interval) }
+                try? await Task.sleep(for: REFRESH_TICK, tolerance: REFRESH_TICK_TOLERANCE)
             }
         }
     }
@@ -38,8 +46,13 @@ final class UsageStore: ObservableObject {
     func refresh(force: Bool = false) async {
         guard !isRefreshing else { return }
         if Demo.isEnabled { return await pretendRefresh() }
+        await fetchAccounts { isFetchDue($0, force: force) }
+    }
+
+    private func fetchAccounts(where isDue: (AccountState?) -> Bool) async {
+        guard !isRefreshing else { return }
         dropStaleStates()
-        let due = accounts.shownAccounts.filter { isFetchDue(states[$0.id], force: force) }
+        let due = accounts.shownAccounts.filter { isDue(states[$0.id]) }
         guard !due.isEmpty else { return }
         isRefreshing = true
         await withTaskGroup(of: (AccountConfig, FetchResult).self) { group in
@@ -61,24 +74,29 @@ final class UsageStore: ObservableObject {
     /// Forget data for removed accounts, and for accounts now pointing at a different login.
     private func dropStaleStates() {
         let logins = Dictionary(uniqueKeysWithValues: accounts.accounts.map { ($0.id, $0.loginID) })
-        states = states.filter { id, state in logins[id] == state.loginID }
+        let current = states.filter { id, state in logins[id] == state.loginID }
+        // Assigning redraws the menu bar, so only do it when something was dropped.
+        if current.count != states.count { states = current }
     }
 
     private func apply(_ result: FetchResult, to account: AccountConfig) {
         var state = states[account.id] ?? AccountState(loginID: account.loginID)
+        state.checkedAt = .now
         switch result {
         case .success(let plan, let windows):
             Notifier.shared.post(usageAlerts(from: state.windows, to: windows, rules: NotificationPreferences.load().rules(for: account)), for: account)
-            state = AccountState(loginID: account.loginID, plan: plan, windows: windows, fetchedAt: .now)
+            state = AccountState(loginID: account.loginID, plan: plan, windows: windows, fetchedAt: .now, checkedAt: .now)
         case .rateLimited(let retryAfter):
             state.rateLimitStreak += 1
             let backoff = min(BASE_BACKOFF * pow(2, Double(state.rateLimitStreak - 1)), MAX_BACKOFF)
             state.nextFetchAllowed = .now.addingTimeInterval(max(retryAfter ?? 0, backoff))
             state.problem = "Rate limited. Retrying at \(state.nextFetchAllowed.formatted(date: .omitted, time: .shortened))."
             state.isLoginProblem = false
-        case .failure(let message, let isLoginProblem):
+            state.retriesEarly = true
+        case .failure(let message, let isLoginProblem, let isConnectionProblem):
             state.problem = message
             state.isLoginProblem = isLoginProblem
+            state.retriesEarly = isConnectionProblem
             state.nextFetchAllowed = .now.addingTimeInterval(MIN_FETCH_GAP)
         }
         states[account.id] = state
@@ -102,4 +120,17 @@ func isFetchDue(_ state: AccountState?, force: Bool, now: Date = .now) -> Bool {
     guard now >= state.nextFetchAllowed else { return false }
     guard let fetchedAt = state.fetchedAt else { return true }
     return now.timeIntervalSince(fetchedAt) >= MIN_FETCH_GAP
+}
+
+/// Whether the background refresh should fetch an account now: once per interval, or as soon as its wait
+/// is over after a rate limit or a lost connection.
+func isAutoFetchDue(_ state: AccountState?, every interval: TimeInterval, now: Date = .now) -> Bool {
+    guard let state, let checkedAt = state.checkedAt else { return true }
+    guard now >= state.nextFetchAllowed else { return false }
+    return state.retriesEarly || now.timeIntervalSince(checkedAt) >= interval
+}
+
+func savedRefreshInterval(in defaults: UserDefaults = .standard) -> TimeInterval {
+    let minutes = defaults.integer(forKey: REFRESH_MINUTES_KEY)
+    return TimeInterval(minutes > 0 ? minutes : DEFAULT_REFRESH_MINUTES) * 60
 }

@@ -50,3 +50,59 @@ struct FetchDueTests {
         #expect(isFetchDue(waited, force: true, now: now))
     }
 }
+
+@Suite("When the background refresh fetches an account")
+struct AutoFetchDueTests {
+    private let now = instant("2026-12-18T12:00:00-05:00")
+    private let fiveMinutes: TimeInterval = 300
+
+    private func state(checkedAgo: TimeInterval, nextAllowedIn: TimeInterval = -1, retriesEarly: Bool = false) -> AccountState {
+        AccountState(loginID: "login", checkedAt: now.addingTimeInterval(-checkedAgo),
+                     nextFetchAllowed: now.addingTimeInterval(nextAllowedIn), retriesEarly: retriesEarly)
+    }
+
+    @Test("An account never checked is due")
+    func neverChecked() {
+        #expect(isAutoFetchDue(nil, every: fiveMinutes, now: now))
+    }
+
+    @Test("A checked account is due once the interval has passed", arguments: [(299.0, false), (300, true), (28_800, true)])
+    func interval(checkedAgo: TimeInterval, isDue: Bool) {
+        #expect(isAutoFetchDue(state(checkedAgo: checkedAgo), every: fiveMinutes, now: now) == isDue)
+    }
+
+    @Test("A shorter interval applies to the wait already under way")
+    func shorterInterval() {
+        let checked = state(checkedAgo: 180)
+        #expect(!isAutoFetchDue(checked, every: 1800, now: now))
+        #expect(isAutoFetchDue(checked, every: 120, now: now))
+    }
+
+    @Test("A lost connection or a rate limit retries when its own wait is over, not after the interval")
+    func earlyRetry() {
+        #expect(!isAutoFetchDue(state(checkedAgo: 30, nextAllowedIn: 30, retriesEarly: true), every: 1800, now: now))
+        #expect(isAutoFetchDue(state(checkedAgo: 60, nextAllowedIn: 0, retriesEarly: true), every: 1800, now: now))
+    }
+
+    @Test("A rate limit longer than the interval still holds")
+    func longRateLimit() {
+        #expect(!isAutoFetchDue(state(checkedAgo: 600, nextAllowedIn: 300, retriesEarly: true), every: fiveMinutes, now: now))
+    }
+
+    @Test("A login problem waits for the interval instead of retrying every minute")
+    func loginProblem() {
+        #expect(!isAutoFetchDue(state(checkedAgo: 90), every: fiveMinutes, now: now))
+    }
+}
+
+@Suite("The saved refresh interval")
+struct RefreshIntervalTests {
+    @Test("Fifteen minutes unless another is saved", arguments: [(nil, 900.0), (0, 900), (5, 300), (60, 3600)] as [(Int?, TimeInterval)])
+    func interval(saved: Int?, seconds: TimeInterval) throws {
+        let name = "menuki-refresh-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        if let saved { defaults.set(saved, forKey: "refreshMinutes") }
+        #expect(savedRefreshInterval(in: defaults) == seconds)
+    }
+}

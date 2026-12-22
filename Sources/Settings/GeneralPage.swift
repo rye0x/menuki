@@ -1,10 +1,11 @@
 import ServiceManagement
 import SwiftUI
 
-let REFRESH_CHOICES = [(minutes: 15, title: "15 min"), (minutes: 30, title: "30 min"), (minutes: 60, title: "1 hour")]
+let REFRESH_CHOICES = [(minutes: 5, title: "5 min"), (minutes: 15, title: "15 min"),
+                       (minutes: 30, title: "30 min"), (minutes: 60, title: "1 hour")]
 
 struct GeneralPage: View {
-    @AppStorage("refreshMinutes") private var refreshMinutes = DEFAULT_REFRESH_MINUTES
+    @AppStorage(REFRESH_MINUTES_KEY) private var refreshMinutes = DEFAULT_REFRESH_MINUTES
     @State private var launchesAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 

@@ -11,7 +11,8 @@ func fetchUsage(for account: AccountConfig) async -> FetchResult {
         case .gemini: return try await fetchGeminiUsage()
         }
     } catch {
-        return .failure(error.localizedDescription, isLoginProblem: (error as? UsageError)?.isLoginProblem ?? false)
+        return .failure(error.localizedDescription, isLoginProblem: (error as? UsageError)?.isLoginProblem ?? false,
+                        isConnectionProblem: error is URLError)
     }
 }
 
