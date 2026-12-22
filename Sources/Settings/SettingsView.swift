@@ -56,19 +56,45 @@ struct SettingsView: View {
     @AppStorage(SETTINGS_PAGE_KEY) private var page = SettingsPage.accounts
     /// Account colors come from the theme, so the pages are rebuilt when it changes.
     @AppStorage(THEME_KEY) private var theme = Theme.menuki
+    @ObservedObject private var updates = UpdateChecker.shared
+    @AppStorage(DISMISSED_UPDATE_KEY) private var dismissedUpdate = ""
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    private var toastVersion: String? {
+        let version = updates.newerRelease?.version
+        return showsUpdateToast(for: version, dismissed: dismissedUpdate, on: page) ? version : nil
+    }
 
     var body: some View {
         HStack(spacing: 0) {
-            SettingsSidebar(selection: $page)
+            SettingsSidebar(selection: $page, hasUpdate: updates.newerRelease != nil)
             ScrollView {
                 content.padding(PAGE_PADDING).frame(maxWidth: .infinity, alignment: .leading)
             }
             .id(theme)
             .background(PAGE_BACKGROUND.ignoresSafeArea())
+            .overlay(alignment: .bottom) { updateToast }
         }
         .frame(width: SETTINGS_WIDTH, height: SETTINGS_HEIGHT)
         .background(AdaptiveGlass(dark: .menu).ignoresSafeArea())
         .background(GlassWindow())
+    }
+
+    private var updateToast: some View {
+        ZStack {
+            if let toastVersion {
+                UpdateToast(version: toastVersion) {
+                    // That page shows the progress, and what to do if it can't finish.
+                    page = .softwareUpdate
+                    Task { await updates.update() }
+                } onClose: {
+                    dismissedUpdate = toastVersion
+                }
+                .padding(.bottom, 16)
+                .transition(reducesMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: toastVersion)
     }
 
     @ViewBuilder private var content: some View {

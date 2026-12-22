@@ -42,7 +42,7 @@ Rules the suite follows:
 
 - **`.github/workflows/ci.yml`** runs on every pull request and every push to `main`: the tests, the build, the DMG and zip packaging, and `scripts/verify-package.sh`, which mounts the DMG and unpacks the zip to check the app inside (version, signature, icon, logos, sounds). The DMG is kept for 7 days as a download on the run's page, so a PR's build can be tried before merging.
 - GitHub Actions is free for public repositories, macOS runners included.
-- **`.github/workflows/release.yml`** runs when a `v*` tag is pushed. It checks the tag matches `CFBundleShortVersionString` in `Resources/Info.plist`, tests, builds, packages and opens a **draft** release with `Menuki-<version>.dmg` and `.zip`, plus `Menuki.dmg`. That last one is the same disk image under a fixed name: the app's updater and the website look for exactly that, so every release needs it. Review the notes and publish it by hand.
+- **`.github/workflows/release.yml`** runs when a `v*` tag is pushed. It checks the tag matches `CFBundleShortVersionString` in `Resources/Info.plist`, tests, builds, packages and opens a **draft** release with `Menuki-<version>.dmg` and `.zip`, plus `Menuki.dmg`. That last one is the same disk image under its old name: the updater in Menuki 0.6.0 to 0.7.2 and the website look for exactly that, so releases still need it. Review the notes and publish it by hand.
 
 `./scripts/package.sh` makes the same files locally from `build/Menuki.app`: a disk image that opens to Menuki next to an Applications shortcut, and a zip.
 

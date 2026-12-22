@@ -8,7 +8,7 @@ To check your limits, Menuki asks each AI service you add for your usage, using 
 
 ## Updates
 
-Once a day, Menuki asks GitHub (`api.github.com`) for its latest release, so it can tell you when there's a new version. If you click **Download**, or turn on **Download updates automatically**, it saves that release's `Menuki.dmg` from GitHub to your Downloads folder; it never installs anything itself. Nothing about you, your accounts or your usage is sent. Both are in **Settings → Software Update**.
+Once a day, Menuki asks GitHub (`api.github.com`) for its latest release, so it can tell you when there's a new version. If you click **Update**, it downloads that release's disk image from GitHub, checks that it's intact, replaces itself with the new version and reopens. **Download updates automatically** only downloads it; Menuki never installs an update until you click. Nothing about you, your accounts or your usage is sent. Both are in **Settings → Software Update**.
 
 ## Logins stay where they are
 
@@ -23,6 +23,8 @@ Your accounts' names, labels, colors and folder paths, and your preferences, in 
 **Add Account** is a guide. It shows the commands that set up a login, such as the `claude-work` shortcut for `~/.zshrc`, and you copy and run them in Terminal yourself. **Open Terminal** only opens Terminal. Menuki then reads your shell profile and the login folder to show when each step is done.
 
 To read usage it runs two commands, both read-only: macOS's `security`, for Claude Code's login, and, only if you add a Gemini account, Google's `agy usage --json`, because Google offers no other way to see those limits. Menuki never sees your Google login.
+
+To install an update you asked for, it also uses macOS's `hdiutil` to open the downloaded disk image.
 
 ## Stats are read, never uploaded
 

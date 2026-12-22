@@ -20,7 +20,7 @@ struct SoftwareUpdatePage: View {
                     Toggle("Check for updates automatically", isOn: $checksAutomatically).toggleStyle(.switch).labelsHidden()
                 }
                 Divider()
-                SettingsRow(title: "Download updates automatically", detail: "Saves the new version to Downloads.") {
+                SettingsRow(title: "Download updates automatically", detail: "So the update is ready when you are.") {
                     Toggle("Download updates automatically", isOn: $downloadsAutomatically).toggleStyle(.switch).labelsHidden()
                 }
                 .disabled(!checksAutomatically)
@@ -33,7 +33,7 @@ struct SoftwareUpdatePage: View {
     }
 }
 
-/// What the latest check found, with the one action that fits: check, download or open.
+/// What the latest check found, with the one action that fits: check or update.
 private struct UpdateStatusRow: View {
     @ObservedObject var updates: UpdateChecker
 
@@ -49,12 +49,13 @@ private struct UpdateStatusRow: View {
         case .available(let release): return "\(release.name) is available"
         case .downloading(let release): return "Downloading \(release.name)…"
         case .downloaded(let release, _): return "\(release.name) is ready to install"
+        case .installing(let release): return "Installing \(release.name)…"
         }
     }
 
     private var detail: String? {
         switch updates.status {
-        case .downloaded: return "Open it, then drag Menuki to Applications."
+        case .downloaded, .installing: return "Menuki closes and reopens by itself."
         case .available(let release), .downloading(let release):
             return release.publishedAt.map { "Released \($0.formatted(date: .abbreviated, time: .omitted))" }
         case .idle, .checking, .upToDate:
@@ -66,15 +67,15 @@ private struct UpdateStatusRow: View {
         switch updates.status {
         case .idle, .upToDate:
             Button("Check Now") { Task { await updates.checkNow() } }
-        case .checking, .downloading:
+        case .checking, .downloading, .installing:
             ProgressView().controlSize(.small)
         case .available(let release):
             HStack(spacing: 8) {
                 Link("What's New", destination: release.pageURL)
-                Button("Download") { Task { await updates.download() } }
+                Button("Update") { Task { await updates.update() } }.buttonStyle(.borderedProminent)
             }
         case .downloaded:
-            Button("Open") { updates.openInstaller() }.buttonStyle(.borderedProminent)
+            Button("Install and Relaunch") { Task { await updates.update() } }.buttonStyle(.borderedProminent)
         }
     }
 }

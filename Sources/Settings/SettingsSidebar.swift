@@ -2,6 +2,8 @@ import SwiftUI
 
 struct SettingsSidebar: View {
     @Binding var selection: SettingsPage
+    /// Marks Software Update when there's a newer version.
+    let hasUpdate: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -11,7 +13,7 @@ struct SettingsSidebar: View {
                     .padding(.horizontal, 10).padding(.top, section == SettingsSection.allCases.first ? 4 : 14).padding(.bottom, 4)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(section.pages) { page in
-                    SidebarItem(page: page, isSelected: page == selection) { selection = page }
+                    SidebarItem(page: page, isSelected: page == selection, hasBadge: hasUpdate && page == .softwareUpdate) { selection = page }
                 }
             }
             Spacer()
@@ -26,14 +28,22 @@ struct SettingsSidebar: View {
 struct SidebarItem: View {
     let page: SettingsPage
     let isSelected: Bool
+    let hasBadge: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(page.title)
-                .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? .white : .primary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                Text(page.title)
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? .white : .primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if hasBadge {
+                    Text("1").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 16, height: 16).background(.red, in: Circle())
+                        .accessibilityLabel("Update available")
+                }
+            }
                 .padding(.horizontal, 10).padding(.vertical, 6)
             .background(isSelected ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .contentShape(Rectangle())

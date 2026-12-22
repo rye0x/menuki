@@ -5,7 +5,6 @@ let ABOUT_ICON_SIZE: CGFloat = 72
 /// Who Menuki is and where to go next. Provider logo credits live in Resources/Logos on GitHub,
 /// so this page doesn't grow with every new provider.
 struct AboutPage: View {
-    @ObservedObject private var updates = UpdateChecker.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -39,10 +38,6 @@ struct AboutPage: View {
                 Text("Menuki").font(.system(size: 26, weight: .bold, design: .rounded))
                 Text("Your AI plan limits, next to the clock.").font(.system(size: 12.5)).foregroundStyle(.secondary)
                 Text("Version \(appVersion)").font(.system(size: 11)).foregroundStyle(.tertiary)
-                if let release = updates.newerRelease {
-                    Link("Menuki \(release.version) is available. Download", destination: release.pageURL)
-                        .font(.system(size: 11, weight: .semibold))
-                }
             }
         }
     }

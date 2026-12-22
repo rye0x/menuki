@@ -8,8 +8,8 @@ let LATEST_RELEASE_KEY = "latestRelease"
 private let OLD_RELEASE_KEYS = ["latestReleaseVersion", "latestReleasePage"]
 /// GitHub is asked at most this often; opening the panel more often reuses the last answer.
 let UPDATE_CHECK_INTERVAL: TimeInterval = 24 * 3600
-/// The installer attached to every release.
-let INSTALLER_ASSET_NAME = "Menuki.dmg"
+/// The installer's name in releases before 0.7.1. Newer ones still carry it, for Menuki 0.7.2 and older.
+let OLD_INSTALLER_NAME = "Menuki.dmg"
 
 struct Release: Codable, Equatable {
     let version: String
@@ -17,9 +17,11 @@ struct Release: Codable, Equatable {
     let pageURL: URL
     var publishedAt: Date?
     var installerURL: URL?
+    /// GitHub's checksum of the installer, "sha256:…".
+    var installerDigest: String?
 }
 
-/// Where an update is in its life, from GitHub to the Downloads folder.
+/// Where an update is in its life, from GitHub to replacing this app.
 enum UpdateStatus: Equatable {
     case idle
     case checking
@@ -27,10 +29,11 @@ enum UpdateStatus: Equatable {
     case available(Release)
     case downloading(Release)
     case downloaded(Release, file: URL)
+    case installing(Release)
 
     var newerRelease: Release? {
         switch self {
-        case .available(let release), .downloading(let release), .downloaded(let release, _): return release
+        case .available(let release), .downloading(let release), .downloaded(let release, _), .installing(let release): return release
         case .idle, .checking, .upToDate: return nil
         }
     }
@@ -38,11 +41,13 @@ enum UpdateStatus: Equatable {
 
 enum UpdateError: LocalizedError {
     case noInstaller
+    case damagedDownload
     case http(Int)
 
     var errorDescription: String? {
         switch self {
         case .noInstaller: return "This release has no installer to download."
+        case .damagedDownload: return "The download was damaged. Try again."
         case .http(let status): return "GitHub didn't send the installer (HTTP \(status))."
         }
     }
@@ -55,10 +60,18 @@ func parseLatestRelease(_ data: Data) -> Release? {
           let page = (json["html_url"] as? String).flatMap(URL.init(string:)),
           versionParts(tag) != nil else { return nil }
     let name = (json["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Menuki \(tag)"
-    let installer = (json["assets"] as? [[String: Any]])?.first { $0["name"] as? String == INSTALLER_ASSET_NAME }
-    return Release(version: String(tag.trimmingPrefix("v")), name: name, pageURL: page,
+    let version = String(tag.trimmingPrefix("v"))
+    let installer = installerAsset(in: json["assets"] as? [[String: Any]] ?? [], version: version)
+    return Release(version: version, name: name, pageURL: page,
                    publishedAt: parseDate(json["published_at"]),
-                   installerURL: (installer?["browser_download_url"] as? String).flatMap(URL.init(string:)))
+                   installerURL: (installer?["browser_download_url"] as? String).flatMap(URL.init(string:)),
+                   installerDigest: installer?["digest"] as? String)
+}
+
+/// "Menuki-0.7.3.dmg", or the old name when a release has only that.
+private func installerAsset(in assets: [[String: Any]], version: String) -> [String: Any]? {
+    let names = ["Menuki-\(version).dmg", OLD_INSTALLER_NAME]
+    return names.lazy.compactMap { name in assets.first { $0["name"] as? String == name } }.first
 }
 
 /// "v0.10.1" is newer than "0.9.9". A version that isn't plain numbers is never treated as newer.
@@ -87,20 +100,25 @@ func installerFile(for release: Release, in folder: URL) -> URL {
     folder.appendingPathComponent("Menuki \(release.version).dmg")
 }
 
-/// Downloads the release's installer into `folder`, or reuses it if it's already there.
-/// The file is moved in only once complete, so one that exists is never half-written.
+/// Downloads the release's installer into `folder`, or reuses an intact one already there. The file is moved in
+/// only once complete and matching GitHub's checksum.
 func downloadInstaller(of release: Release, to folder: URL) async throws -> URL {
     guard let source = release.installerURL else { throw UpdateError.noInstaller }
     let destination = installerFile(for: release, in: folder)
-    if FileManager.default.fileExists(atPath: destination.path) { return destination }
+    let isIntact = { (file: URL) in release.installerDigest.map { matchesDigest(file, $0) } ?? true }
+    let isThere = FileManager.default.fileExists(atPath: destination.path)
+    if isThere && isIntact(destination) { return destination }
     let (temporary, response) = try await URLSession.shared.download(from: source)
     if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 { throw UpdateError.http(status) }
+    guard isIntact(temporary) else { throw UpdateError.damagedDownload }
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    if isThere { try FileManager.default.removeItem(at: destination) }
     try FileManager.default.moveItem(at: temporary, to: destination)
     return destination
 }
 
 /// Asks GitHub for Menuki's latest release, once a day when automatic checks are on or whenever asked,
-/// and downloads its installer to the Downloads folder when asked or when automatic downloads are on.
+/// downloads its installer when asked or when automatic downloads are on, and installs it when asked.
 /// The latest release is saved, so a newer one is still shown after a restart.
 @MainActor
 final class UpdateChecker: ObservableObject {
@@ -109,7 +127,9 @@ final class UpdateChecker: ObservableObject {
     @Published private(set) var lastChecked: Date?
     @Published private(set) var problem: String?
     private let defaults = UserDefaults.standard
-    private let downloadsFolder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+    /// Menuki's own cache folder: nobody needs the disk image once it's installed, and macOS clears old ones.
+    private let downloadsFolder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent(PREFERENCES_DOMAIN)
 
     var newerRelease: Release? { status.newerRelease }
     private var checksAutomatically: Bool { defaults.object(forKey: CHECKS_FOR_UPDATES_KEY) as? Bool ?? true }
@@ -145,7 +165,7 @@ final class UpdateChecker: ObservableObject {
         if downloadsAutomatically { await download() }
     }
 
-    /// Saves the newer release's installer to Downloads.
+    /// Downloads the newer release's installer, ready to install.
     func download() async {
         guard case .available(let release) = status else { return }
         status = .downloading(release)
@@ -158,9 +178,41 @@ final class UpdateChecker: ObservableObject {
         }
     }
 
-    /// Opens the downloaded installer, which shows Menuki and the Applications folder to drag it to.
-    func openInstaller() {
-        guard case .downloaded(_, let file) = status else { return }
+    /// The whole update from one click: downloads it if needed, replaces this app and reopens it.
+    func update() async {
+        // A release saved by an older Menuki has no checksum to verify the download with.
+        if status.newerRelease?.installerDigest == nil { await checkNow() }
+        if case .available = status { await download() }
+        guard case .downloaded(let release, let file) = status else { return }
+        status = .installing(release)
+        problem = nil
+        if await install(release, from: file) {
+            await reopen()
+        } else {
+            status = .downloaded(release, file: file)
+            installByHand(file)
+        }
+    }
+
+    private func install(_ release: Release, from file: URL) async -> Bool {
+        guard let digest = release.installerDigest, matchesDigest(file, digest) else { return false }
+        let app = Bundle.main.bundleURL
+        let installation = Task.detached { try installUpdate(from: file, version: release.version, over: app) }
+        return (try? await installation.value) != nil
+    }
+
+    private func reopen() async {
+        do {
+            try await relaunch(Bundle.main.bundleURL)
+        } catch {
+            status = .upToDate
+            problem = "Menuki was updated. Quit and reopen it to use the new version."
+        }
+    }
+
+    /// When Menuki can't replace itself: shows the disk image, and what to do, in the order that works.
+    private func installByHand(_ file: URL) {
+        problem = "Menuki couldn't replace itself. Quit Menuki, then drag the new one onto Applications and choose Replace."
         NSWorkspace.shared.open(file)
     }
 

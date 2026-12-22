@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Packages build/Menuki.app for a release: build/Menuki-<version>.dmg and .zip, named after the app's version.
-# build/Menuki.dmg is a copy of the disk image under a name that never changes: the app's updater (0.6.0 and
-# later) and the website's Download button look for exactly that.
+# build/Menuki.dmg is a copy of the disk image under its old name: the updater in Menuki 0.6.0 to 0.7.2 and the
+# website's Download button look for exactly that. Drop it once neither needs it.
 # The disk image opens to Menuki next to an Applications shortcut, so installing is one drag.
 # Run ./scripts/build.sh first.
 set -euo pipefail

@@ -18,3 +18,15 @@ struct SettingsSidebarTests {
         #expect(Set(SettingsPage.allCases.map(\.title)).count == SettingsPage.allCases.count)
     }
 }
+
+@Suite("Update notice in Settings")
+struct UpdateToastTests {
+    @Test("It shows once per version, and never on the Software Update page")
+    func whenItShows() {
+        #expect(showsUpdateToast(for: "0.8.0", dismissed: "", on: .accounts))
+        #expect(!showsUpdateToast(for: "0.8.0", dismissed: "0.8.0", on: .accounts))
+        #expect(showsUpdateToast(for: "0.8.1", dismissed: "0.8.0", on: .accounts))
+        #expect(!showsUpdateToast(for: "0.8.0", dismissed: "", on: .softwareUpdate))
+        #expect(!showsUpdateToast(for: nil, dismissed: "", on: .accounts))
+    }
+}

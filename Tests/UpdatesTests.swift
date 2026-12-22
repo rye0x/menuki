@@ -7,7 +7,7 @@ private let DMG = "https://github.com/rye0x/menuki/releases/download/v0.3.0/Menu
 
 private func releaseJSON(tag: Any, page: Any = PAGE, name: Any = "Menuki v0.3.0",
                          assets: [[String: Any]] = [["name": "Menuki.zip", "browser_download_url": "https://example.com/Menuki.zip"],
-                                                    ["name": "Menuki.dmg", "browser_download_url": DMG]]) -> Data {
+                                                    ["name": "Menuki.dmg", "browser_download_url": DMG, "digest": "sha256:ab12"]]) -> Data {
     Data(json(["tag_name": tag, "html_url": page, "name": name, "published_at": "2026-12-21T13:11:35Z",
                "draft": false, "prerelease": false, "assets": assets]).utf8)
 }
@@ -38,7 +38,18 @@ struct UpdateTests {
     func parsesRelease() throws {
         let release = try #require(parseLatestRelease(releaseJSON(tag: "v0.3.0")))
         #expect(release == Release(version: "0.3.0", name: "Menuki v0.3.0", pageURL: URL(string: PAGE)!,
-                                   publishedAt: instant("2026-12-21T13:11:35Z"), installerURL: URL(string: DMG)!))
+                                   publishedAt: instant("2026-12-21T13:11:35Z"), installerURL: URL(string: DMG)!, installerDigest: "sha256:ab12"))
+    }
+
+    @Test("The installer named after the version is preferred; the old name still works; another version's never does", arguments: [
+        (["Menuki.dmg", "Menuki-0.3.0.zip", "Menuki-0.3.0.dmg"], "Menuki-0.3.0.dmg"),
+        (["Menuki.zip", "Menuki.dmg"], "Menuki.dmg"),
+        (["Menuki-0.2.9.dmg", "Menuki-0.3.0.zip"], nil),
+    ])
+    func picksInstaller(names: [String], expected: String?) throws {
+        let assets = names.map { ["name": $0, "browser_download_url": "https://example.com/\($0)"] }
+        let release = try #require(parseLatestRelease(releaseJSON(tag: "v0.3.0", assets: assets)))
+        #expect(release.installerURL?.lastPathComponent == expected)
     }
 
     @Test("A release without a name is named after its tag, and one without a .dmg has nothing to download")
@@ -75,8 +86,8 @@ struct UpdateTests {
 
 @Suite("Update download")
 struct UpdateDownloadTests {
-    private func release(installer: URL?) -> Release {
-        Release(version: "0.3.0", name: "Menuki v0.3.0", pageURL: URL(string: PAGE)!, installerURL: installer)
+    private func release(installer: URL?, digest: String? = nil) -> Release {
+        Release(version: "0.3.0", name: "Menuki v0.3.0", pageURL: URL(string: PAGE)!, installerURL: installer, installerDigest: digest)
     }
 
     @Test("The installer is saved as \"Menuki <version>.dmg\" with the release's bytes")
@@ -88,12 +99,33 @@ struct UpdateDownloadTests {
         #expect(try String(contentsOf: file, encoding: .utf8) == "disk image")
     }
 
-    @Test("An installer already in Downloads is reused, not downloaded again")
+    @Test("An installer already there is reused, not downloaded again")
     func reusesDownload() async throws {
         let source = try TempFolder(), downloads = try TempFolder()
         try downloads.write("already here", to: "Menuki 0.3.0.dmg")
         let file = try await downloadInstaller(of: release(installer: source.url.appendingPathComponent("missing.dmg")), to: downloads.url)
         #expect(try String(contentsOf: file, encoding: .utf8) == "already here")
+    }
+
+    /// From `printf 'disk image' | shasum -a 256`.
+    private static let DIGEST = "sha256:0bb2f0f3ed953c47d835a7adaefd95afa328e30a5c80fdce417dd12b014ad602"
+
+    @Test("A download that doesn't match GitHub's checksum is refused and not kept")
+    func damagedDownload() async throws {
+        let source = try TempFolder(), downloads = try TempFolder()
+        let installer = try source.write("disk imag", to: "Menuki.dmg")
+        let message = await errorMessage { _ = try await downloadInstaller(of: release(installer: installer, digest: Self.DIGEST), to: downloads.url) }
+        #expect(message == "The download was damaged. Try again.")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: downloads.url.path).isEmpty)
+    }
+
+    @Test("A damaged leftover is downloaded again")
+    func replacesDamagedLeftover() async throws {
+        let source = try TempFolder(), downloads = try TempFolder()
+        let installer = try source.write("disk image", to: "Menuki.dmg")
+        try downloads.write("half", to: "Menuki 0.3.0.dmg")
+        let file = try await downloadInstaller(of: release(installer: installer, digest: Self.DIGEST), to: downloads.url)
+        #expect(try String(contentsOf: file, encoding: .utf8) == "disk image")
     }
 
     @Test("A release without an installer says so")

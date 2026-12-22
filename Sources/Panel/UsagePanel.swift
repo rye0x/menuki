@@ -4,7 +4,6 @@ struct UsagePanel: View {
     @ObservedObject var store: UsageStore
     @ObservedObject var accounts: AccountsStore
     @ObservedObject var stats: StatsStore
-    @ObservedObject private var updates = UpdateChecker.shared
     @Environment(\.openSettings) private var openSettings
     /// Account colors come from the theme, so the panel is rebuilt when it changes.
     @AppStorage(THEME_KEY) private var theme = Theme.menuki
@@ -13,7 +12,6 @@ struct UsagePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            if updates.newerRelease != nil { UpdateBanner(updates: updates) }
             if accounts.accounts.isEmpty {
                 PanelDivider()
                 notice("No accounts yet.") {
@@ -117,7 +115,7 @@ struct UsagePanel: View {
     private func refreshAll(force: Bool = false) async {
         async let limits: Void = store.refresh(force: force)
         async let history: Void = stats.load(accounts.shownAccounts, force: force)
-        async let update: Void = updates.checkIfDue()
+        async let update: Void = UpdateChecker.shared.checkIfDue()
         _ = await (limits, history, update)
     }
 
@@ -125,32 +123,6 @@ struct UsagePanel: View {
         UserDefaults.standard.set(page.rawValue, forKey: SETTINGS_PAGE_KEY)
         openSettings()
         NSApp.activate(ignoringOtherApps: true)
-    }
-}
-
-/// Shown under the header when GitHub has a newer Menuki: a menu row, like the rest of the panel.
-/// A newer Menuki, with the next step: download it, or open the installer once it's in Downloads.
-struct UpdateBanner: View {
-    @ObservedObject var updates: UpdateChecker
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "arrow.down.circle.fill").foregroundStyle(themeAccent)
-            Text("Menuki \(updates.newerRelease?.version ?? "") is available")
-            Spacer(minLength: 4)
-            action.fontWeight(.medium)
-        }
-        .font(.system(size: 12))
-        .padding(.horizontal, PANEL_ROW_INSET)
-        .frame(height: PANEL_ROW_HEIGHT)
-    }
-
-    @ViewBuilder private var action: some View {
-        switch updates.status {
-        case .downloading: ProgressView().controlSize(.mini)
-        case .downloaded: Button("Install") { updates.openInstaller() }.buttonStyle(.link)
-        default: Button("Download") { Task { await updates.download() } }.buttonStyle(.link)
-        }
     }
 }
 
