@@ -1,8 +1,9 @@
 import Foundation
 import Testing
 
-/// Real signed apps and disk images, made with the same macOS tools a release uses.
-@Suite("Installing an update")
+/// Real signed apps and disk images, made with the same macOS tools a release uses. One at a time: each waits
+/// on those tools, and together they would hold up every other test on a small machine.
+@Suite("Installing an update", .serialized)
 struct UpdateInstallerTests {
     @discardableResult
     private func run(_ tool: String, _ arguments: String...) throws -> Int32 {

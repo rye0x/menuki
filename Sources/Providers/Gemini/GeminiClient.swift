@@ -4,6 +4,8 @@ import Foundation
 let ANTIGRAVITY_MIN_VERSION = "1.5.22"
 let ANTIGRAVITY_USAGE_ARGUMENTS = ["usage", "--json"]
 let ANTIGRAVITY_TIMEOUT: TimeInterval = 30
+/// A queue of its own: on a shared one, the time limit waits its turn behind other work and may never come.
+private let TIMEOUT_QUEUE = DispatchQueue(label: "menuki.antigravity-timeout")
 /// Where the installer, Homebrew and manual installs put `agy`. Apps opened from Finder don't get the shell's PATH.
 let ANTIGRAVITY_LOCATIONS = ["~/.local/bin/agy", "/opt/homebrew/bin/agy", "/usr/local/bin/agy"]
 /// The tool keeps its login in the Keychain and names no account outside it.
@@ -36,7 +38,7 @@ func runAntigravityUsage(_ tool: URL, timeout: TimeInterval = ANTIGRAVITY_TIMEOU
     process.standardError = errors
     try process.run()
     let stop = DispatchWorkItem { process.terminate() }
-    DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: stop)
+    TIMEOUT_QUEUE.asyncAfter(deadline: .now() + timeout, execute: stop)
     let outputData = output.fileHandleForReading.readDataToEndOfFile()
     let errorData = errors.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
