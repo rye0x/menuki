@@ -16,6 +16,8 @@ func shortResetText(_ date: Date?) -> String? {
     let seconds = Int(date.timeIntervalSinceNow)
     guard seconds > 0 else { return "now" }
     guard seconds >= 60 else { return "<1m" }
+    // A weekday alone would point at the wrong week.
+    if seconds >= 7 * 86_400 { return date.formatted(.dateTime.month(.abbreviated).day()) }
     if seconds >= 86_400 { return date.formatted(.dateTime.weekday(.abbreviated).hour()) }
     let hours = seconds / 3600, minutes = (seconds % 3600) / 60
     return hours > 0 ? "\(hours)h \(minutes)m" : "\(minutes)m"

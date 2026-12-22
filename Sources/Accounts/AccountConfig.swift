@@ -6,7 +6,7 @@ struct AccountConfig: Codable, Identifiable, Equatable {
     var name: String
     var menuLabel: String
     var provider = Provider.claudeCode
-    /// The tool's config folder (CLAUDE_CONFIG_DIR or CODEX_HOME). Empty means the provider's default.
+    /// The tool's config folder (CLAUDE_CONFIG_DIR, CODEX_HOME or GROK_HOME). Empty means the provider's default.
     var configDir = ""
     var accent: AccentColor
     /// Hidden accounts are left out of the menu bar and the panel, and aren't refreshed.
@@ -32,7 +32,7 @@ struct AccountConfig: Codable, Identifiable, Equatable {
     var loginID: String {
         switch provider {
         case .claudeCode: return claudeKeychainService
-        case .codex: return "codex:\(folderURL.standardizedFileURL.path)"
+        case .codex, .cursor, .gemini: return "\(provider.rawValue):\(folderURL.standardizedFileURL.path)"
         }
     }
 

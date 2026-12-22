@@ -7,7 +7,6 @@ struct MenukiApp: App {
     @StateObject private var accounts: AccountsStore
     @StateObject private var usage: UsageStore
     @StateObject private var stats = StatsStore()
-    @StateObject private var appearance = MenuBarAppearance()
     @AppStorage(MENU_BAR_METRIC_KEY) private var menuBarMetric = MenuBarMetric.weekly
     @AppStorage(MENU_BAR_STYLE_KEY) private var menuBarStyle = MenuBarStyle.compactStacked
     @AppStorage(THEME_KEY) private var theme = Theme.menuki
@@ -29,7 +28,7 @@ struct MenukiApp: App {
         MenuBarExtra {
             UsagePanel(store: usage, accounts: accounts, stats: stats)
         } label: {
-            MenuBarLabel(store: usage, appearance: appearance, style: menuBarStyle, metric: menuBarMetric, theme: theme)
+            MenuBarLabel(store: usage, style: menuBarStyle, metric: menuBarMetric, theme: theme)
         }
         .menuBarExtraStyle(.window)
 

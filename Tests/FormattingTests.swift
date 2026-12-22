@@ -37,6 +37,9 @@ struct FormattingTests {
         #expect(shortResetText(now.addingTimeInterval(30)) == "<1m")
         #expect(shortResetText(now.addingTimeInterval(9 * 60 + 30)) == "9m")
         #expect(shortResetText(now.addingTimeInterval(2 * 3600 + 14 * 60 + 30)) == "2h 14m")
+        // The date's exact text depends on the Mac's language; a date a week or more away needs its day number.
+        let twoWeeks = now.addingTimeInterval(14 * 86_400 + 60)
+        #expect(shortResetText(twoWeeks) == twoWeeks.formatted(.dateTime.month(.abbreviated).day()))
         #expect(compactResetText(now.addingTimeInterval(3 * 86_400 + 3600)) == "3d")
         #expect(compactResetText(now.addingTimeInterval(2 * 3600 + 14 * 60 + 30)) == "2h 14m")
         #expect(compactResetText(now.addingTimeInterval(-10)) == "now")

@@ -12,7 +12,7 @@ struct PrivacyPage: View {
                           detail: "Menuki only talks to the AI services you add, and GitHub for updates. No account, analytics or tracking.")
                 Divider()
                 InfoPoint(symbol: "key", title: "Your logins stay put",
-                          detail: "Read from where each tool keeps them. Never copied or sent anywhere else.")
+                          detail: "Read from where each tool keeps them. Never copied or sent anywhere else. For Gemini, Google's own tool reads its login.")
                 Divider()
                 InfoPoint(symbol: "internaldrive", title: "Saved on this Mac only",
                           detail: "Account names, colors and folders, and your settings. Stats are read from your tools' history and never uploaded.")

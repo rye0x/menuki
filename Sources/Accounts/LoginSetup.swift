@@ -12,10 +12,11 @@ struct LoginSetup: Equatable {
         self.configDir = configDir
     }
 
-    /// "Work" → ~/.claude-work. Nil when the name has no letters or digits to make a folder name from.
+    /// "Work" → ~/.claude-work. Nil when the name has no letters or digits to make a folder name
+    /// from, or the tool keeps only one login.
     init?(provider: Provider, accountName: String) {
         let slug = Self.slug(accountName)
-        guard !slug.isEmpty else { return nil }
+        guard provider.supportsSeveralLogins, !slug.isEmpty else { return nil }
         self.init(provider: provider, configDir: "~/\(provider.extraFolderPrefix)\(slug)")
     }
 

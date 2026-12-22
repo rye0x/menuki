@@ -4,7 +4,7 @@ Menuki is local first: everything it knows stays on your Mac. The same points ar
 
 ## Only the services you add are contacted
 
-To check your limits, Menuki asks each AI service you add for your usage, using the login you already use there. Today that's `api.anthropic.com` for Claude Code and `chatgpt.com` for Codex; every address Menuki calls is in [`Sources/Providers/`](../Sources/Providers), one folder per service. There is no Menuki server, no Menuki account, no analytics, no tracking and no crash reporting.
+To check your limits, Menuki asks each AI service you add for your usage, using the login you already use there. Today that's `api.anthropic.com` for Claude Code, `chatgpt.com` for Codex and `api2.cursor.sh` for Cursor. For Gemini, Google's Antigravity tool on your Mac makes the request itself; every address Menuki calls is in [`Sources/Providers/`](../Sources/Providers), one folder per service. There is no Menuki server, no Menuki account, no analytics, no tracking and no crash reporting.
 
 ## Updates
 
@@ -12,15 +12,17 @@ Once a day, Menuki asks GitHub (`api.github.com`) for its latest release, so it 
 
 ## Logins stay where they are
 
-Menuki reads each tool's login where the tool keeps it, such as Claude Code's in your macOS Keychain or Codex's `auth.json`, each time it checks usage. It never copies, stores or sends them anywhere else.
+Menuki reads each tool's login where the tool keeps it, such as Claude Code's in your macOS Keychain or the `auth.json` files of Codex and Grok Build (formerly Cursor), each time it checks usage. It never copies, stores or sends them anywhere else.
 
 ## What Menuki saves, on your Mac only
 
 Your accounts' names, labels, colors and folder paths, and your preferences, in Menuki's macOS preferences. No passwords, tokens, emails or usage history are saved.
 
-## Menuki never runs commands or changes your files
+## Menuki never sets things up for you or changes your files
 
 **Add Account** is a guide. It shows the commands that set up a login, such as the `claude-work` shortcut for `~/.zshrc`, and you copy and run them in Terminal yourself. **Open Terminal** only opens Terminal. Menuki then reads your shell profile and the login folder to show when each step is done.
+
+To read usage it runs two commands, both read-only: macOS's `security`, for Claude Code's login, and, only if you add a Gemini account, Google's `agy usage --json`, because Google offers no other way to see those limits. Menuki never sees your Google login.
 
 ## Stats are read, never uploaded
 
@@ -40,7 +42,7 @@ defaults delete io.github.rye0x.menuki
 
 If you used Menuki while it was called Tokki, its old settings live under another name; remove them too with `defaults delete io.github.rye0x.tokki`.
 
-Your Claude Code and Codex logins and history are not touched.
+Your Claude Code, Codex and Grok Build logins and history are not touched.
 
 ## Check it yourself
 

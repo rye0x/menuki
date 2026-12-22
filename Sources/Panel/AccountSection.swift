@@ -15,8 +15,10 @@ struct AccountSection: View {
         VStack(alignment: .leading, spacing: 8) {
             title
             limits.padding(.horizontal, PANEL_ROW_INSET)
-            StatsSummaryRow(account: account, stats: stats.stats[account.id],
-                            isLoading: stats.loading.contains(account.id), hover: hover)
+            if account.provider.hasLocalHistory {
+                StatsSummaryRow(account: account, stats: stats.stats[account.id],
+                                isLoading: stats.loading.contains(account.id), hover: hover)
+            }
         }
         .background(details)
     }

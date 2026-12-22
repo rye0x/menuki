@@ -36,6 +36,7 @@ struct UsagePanel: View {
         .frame(width: PANEL_WIDTH)
         .foregroundStyle(PANEL_TEXT.primary, PANEL_TEXT.secondary, PANEL_TEXT.tertiary)
         .background(PanelGlass())
+        .background(PanelPlacement())
         .task { await refreshAll() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             Task { await refreshAll() }
