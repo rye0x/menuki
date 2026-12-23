@@ -58,9 +58,8 @@ func parseClaudeWindows(_ data: Data) throws -> [UsageWindow] {
 }
 
 func fetchClaudeUsage(for account: AccountConfig) async throws -> FetchResult {
-    let credentials = try await Task.detached { try readClaudeCredentials(for: account) }.value
-    guard credentials.expiresAt > .now else {
-        throw UsageError.tokenExpired(tool: account.provider.toolName, folder: account.folderDisplayName)
+    let credentials = try await currentLogin(for: account, expiresAt: \.expiresAt, renew: renewLogin) {
+        try readClaudeCredentials(for: account)
     }
     var request = URLRequest(url: CLAUDE_USAGE_URL, timeoutInterval: REQUEST_TIMEOUT)
     request.setValue("Bearer \(credentials.accessToken)", forHTTPHeaderField: "Authorization")

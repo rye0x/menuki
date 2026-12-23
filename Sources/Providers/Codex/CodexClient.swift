@@ -89,10 +89,9 @@ func parseCodexUsage(_ data: Data) throws -> (plan: String?, windows: [UsageWind
     return (usage.planType, sortedWindows(windows))
 }
 
-func fetchCodexUsage(for account: AccountConfig) async throws -> FetchResult {
-    let auth = try readCodexAuth(in: account.folderURL)
-    if let expiresAt = auth.expiresAt, expiresAt <= .now {
-        throw UsageError.tokenExpired(tool: account.provider.toolName, folder: account.folderDisplayName)
+func fetchCodexUsage(for account: AccountConfig, renew: (AccountConfig) async throws -> Void = renewLogin) async throws -> FetchResult {
+    let auth = try await currentLogin(for: account, expiresAt: \.expiresAt, renew: renew) {
+        try readCodexAuth(in: account.folderURL)
     }
     var request = URLRequest(url: CODEX_USAGE_URL, timeoutInterval: REQUEST_TIMEOUT)
     request.setValue("Bearer \(auth.accessToken)", forHTTPHeaderField: "Authorization")

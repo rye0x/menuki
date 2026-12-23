@@ -87,7 +87,7 @@ An account that isn't signed in shows a **Sign In…** button next to its login 
 | No Codex login | Click **Open Settings**, then **Sign In…** for the command to run, or pick another login. |
 | No Cursor login | Menuki reads the login of the `grok` command-line tool, not the Cursor app's. Run `grok login` and sign in with your Cursor account. |
 | Install or update Antigravity CLI | Gemini limits come from Google's [Antigravity CLI](https://antigravity.google/docs/cli/getting-started). Install it, then run `agy login`. |
-| Login expired | Open Claude Code, or run `codex`, for that account once. Menuki picks up the renewed login. **Open Settings** takes you to the account. |
+| Login expired | Menuki has Claude Code and Codex renew an expired login on their own, so this means that didn't work: the sign-in itself ended, the tool isn't in a usual place (`~/.local/bin` or Homebrew), or Claude Code is older than 2.1.317. Open the tool for that account once and sign in if it asks. For Cursor, run `grok`. **Open Settings** takes you to the account. |
 | Rate limited | The service limits how often usage can be checked. Menuki waits and tries again on its own. If it keeps happening, pick a longer **Refresh** time in **Settings → General**. |
 
 Signed in to a different account, or added a login folder? Click **Refresh** in **Settings → Accounts**. Menuki rereads every login and checks usage again, no restart needed.
