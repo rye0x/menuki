@@ -42,12 +42,12 @@ struct CodexAuthTests {
         #expect(errorMessage { _ = try readCodexAuth(in: folder.url) } == "No Codex login in \(folder.url.path).")
     }
 
-    @Test("An expired token stops before any request is sent")
+    @Test("An expired token that can't be renewed stops before any request is sent")
     func expiredToken() async throws {
         let folder = try TempFolder()
         try folder.write(authFile(accessToken: makeJWT(["exp": Date.now.timeIntervalSince1970 - 60])), to: "auth.json")
         let account = AccountConfig(name: "ChatGPT", menuLabel: "G", provider: .codex, configDir: folder.url.path, accent: .lavender)
-        let message = await errorMessage { _ = try await fetchCodexUsage(for: account) }
+        let message = await errorMessage { _ = try await fetchCodexUsage(for: account, renew: { _ in }) }
         #expect(message == "Login expired. Open Codex for \(folder.url.path) once.")
     }
 

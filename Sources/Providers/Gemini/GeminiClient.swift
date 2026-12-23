@@ -4,46 +4,16 @@ import Foundation
 let ANTIGRAVITY_MIN_VERSION = "1.5.22"
 let ANTIGRAVITY_USAGE_ARGUMENTS = ["usage", "--json"]
 let ANTIGRAVITY_TIMEOUT: TimeInterval = 30
-/// A queue of its own: on a shared one, the time limit waits its turn behind other work and may never come.
-private let TIMEOUT_QUEUE = DispatchQueue(label: "menuki.antigravity-timeout")
-/// Where the installer, Homebrew and manual installs put `agy`. Apps opened from Finder don't get the shell's PATH.
+/// Where the installer, Homebrew and manual installs put `agy`.
 let ANTIGRAVITY_LOCATIONS = ["~/.local/bin/agy", "/opt/homebrew/bin/agy", "/usr/local/bin/agy"]
 /// The tool keeps its login in the Keychain and names no account outside it.
 let GEMINI_UNNAMED_LOGIN = "Google account"
 
-struct ToolOutput {
-    let status: Int32
-    let output: Data
-    let errors: String
-}
+func findAntigravity(in locations: [String] = ANTIGRAVITY_LOCATIONS) -> URL? { findTool(in: locations) }
 
-func findAntigravity(in locations: [String] = ANTIGRAVITY_LOCATIONS) -> URL? {
-    locations.map { ($0 as NSString).expandingTildeInPath }
-        .first(where: FileManager.default.isExecutableFile)
-        .map(URL.init(fileURLWithPath:))
-}
-
-/// Runs Google's own tool, unmodified, to print the limits. The only command Menuki runs besides macOS's
-/// `security`; it reads and changes nothing, and Menuki never sees the login.
+/// Runs Google's own tool, unmodified, to print the limits. It changes nothing, and Menuki never sees the login.
 func runAntigravityUsage(_ tool: URL, timeout: TimeInterval = ANTIGRAVITY_TIMEOUT) throws -> ToolOutput {
-    let process = Process()
-    process.executableURL = tool
-    process.arguments = ANTIGRAVITY_USAGE_ARGUMENTS
-    process.currentDirectoryURL = FileManager.default.temporaryDirectory
-    process.environment = ["HOME": NSHomeDirectory(), "USER": NSUserName(), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
-                           "AGY_CLI_DISABLE_AUTO_UPDATE": "true"]
-    let output = Pipe(), errors = Pipe()
-    process.standardInput = FileHandle.nullDevice
-    process.standardOutput = output
-    process.standardError = errors
-    try process.run()
-    let stop = DispatchWorkItem { process.terminate() }
-    TIMEOUT_QUEUE.asyncAfter(deadline: .now() + timeout, execute: stop)
-    let outputData = output.fileHandleForReading.readDataToEndOfFile()
-    let errorData = errors.fileHandleForReading.readDataToEndOfFile()
-    process.waitUntilExit()
-    stop.cancel()
-    return ToolOutput(status: process.terminationStatus, output: outputData, errors: String(decoding: errorData, as: UTF8.self))
+    try runTool(tool, arguments: ANTIGRAVITY_USAGE_ARGUMENTS, environment: ["AGY_CLI_DISABLE_AUTO_UPDATE": "true"], timeout: timeout)
 }
 
 // MARK: - Usage response

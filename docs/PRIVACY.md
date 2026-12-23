@@ -14,6 +14,8 @@ Once a day, Menuki asks GitHub (`api.github.com`) for its latest release, so it 
 
 Menuki reads each tool's login where the tool keeps it, such as Claude Code's in your macOS Keychain or the `auth.json` files of Codex and Grok Build (formerly Cursor), each time it checks usage. It never copies, stores or sends them anywhere else.
 
+Claude Code and Codex logins expire after a while and are normally renewed when you open the tool. When Menuki finds one expired, it runs that tool in the background to renew it, so you don't have to: `claude auth status` (after `claude --version`, because it needs Claude Code 2.1.317 or later) or `codex app-server`. Neither starts a chat or uses any of your limits. The tool renews and saves its own login, exactly as when you open it; Menuki only reads the result. First Menuki checks that `api.anthropic.com` or `chatgpt.com` can be reached.
+
 ## What Menuki saves, on your Mac only
 
 Your accounts' names, labels, colors and folder paths, and your preferences, in Menuki's macOS preferences. No passwords, tokens, emails or usage history are saved.
@@ -22,7 +24,7 @@ Your accounts' names, labels, colors and folder paths, and your preferences, in 
 
 **Add Account** is a guide. It shows the commands that set up a login, such as the `claude-work` shortcut for `~/.zshrc`, and you copy and run them in Terminal yourself. **Open Terminal** only opens Terminal. Menuki then reads your shell profile and the login folder to show when each step is done.
 
-To read usage it runs two commands, both read-only: macOS's `security`, for Claude Code's login, and, only if you add a Gemini account, Google's `agy usage --json`, because Google offers no other way to see those limits. Menuki never sees your Google login.
+To read usage it runs macOS's `security`, for Claude Code's login, and, only if you add a Gemini account, Google's `agy usage --json`, because Google offers no other way to see those limits. Both only read. The commands that renew an expired login are described above. Menuki never sees your Google login.
 
 To install an update you asked for, it also uses macOS's `hdiutil` to open the downloaded disk image.
 
