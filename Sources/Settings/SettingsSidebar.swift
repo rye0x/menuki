@@ -4,6 +4,8 @@ struct SettingsSidebar: View {
     @Binding var selection: SettingsPage
     /// Marks Software Update when there's a newer version.
     let hasUpdate: Bool
+    /// Nil when it isn't a holiday.
+    let onOpenGift: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -17,6 +19,10 @@ struct SettingsSidebar: View {
                 }
             }
             Spacer()
+            if let onOpenGift {
+                Button("Open your gift", action: onOpenGift)
+                    .buttonStyle(.link).font(.system(size: 11)).padding(.horizontal, 10).padding(.bottom, 4)
+            }
             Text("Version \(appVersion)").font(.system(size: 10)).foregroundStyle(.tertiary).padding(.horizontal, 10)
         }
         .padding(12)

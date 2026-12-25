@@ -57,6 +57,7 @@ struct SettingsView: View {
     /// Account colors come from the theme, so the pages are rebuilt when it changes.
     @AppStorage(THEME_KEY) private var theme = Theme.menuki
     @ObservedObject private var updates = UpdateChecker.shared
+    @ObservedObject private var gift = HolidayGift.shared
     @AppStorage(DISMISSED_UPDATE_KEY) private var dismissedUpdate = ""
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
@@ -67,7 +68,8 @@ struct SettingsView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            SettingsSidebar(selection: $page, hasUpdate: updates.newerRelease != nil)
+            SettingsSidebar(selection: $page, hasUpdate: updates.newerRelease != nil,
+                            onOpenGift: gift.holiday() != nil ? { gift.isShown = true } : nil)
             ScrollView {
                 content.padding(PAGE_PADDING).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -75,9 +77,24 @@ struct SettingsView: View {
             .background(PAGE_BACKGROUND.ignoresSafeArea())
             .overlay(alignment: .bottom) { updateToast }
         }
+        .disabled(gift.isShown)
+        .accessibilityHidden(gift.isShown)
+        .overlay { greeting }
         .frame(width: SETTINGS_WIDTH, height: SETTINGS_HEIGHT)
         .background(AdaptiveGlass(dark: .menu).ignoresSafeArea())
         .background(GlassWindow())
+    }
+
+    private var greeting: some View {
+        ZStack {
+            if gift.isShown, let holiday = gift.holiday() {
+                HolidayGreeting(holiday: holiday) { gift.isShown = false }
+                    .onAppear { gift.markSeen() }
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: gift.isShown)
     }
 
     private var updateToast: some View {
@@ -109,5 +126,16 @@ struct SettingsView: View {
         case .privacy: PrivacyPage()
         case .terms: TermsPage()
         }
+    }
+}
+
+extension OpenSettingsAction {
+    /// Brings Settings to the front at `page`. A holiday gift not seen yet comes up over it by itself.
+    @MainActor
+    func callAsFunction(at page: SettingsPage, showingGift: Bool = false) {
+        HolidayGift.shared.isShown = showingGift || HolidayGift.shared.unseen() != nil
+        UserDefaults.standard.set(page.rawValue, forKey: SETTINGS_PAGE_KEY)
+        self()
+        NSApp.activate(ignoringOtherApps: true)
     }
 }

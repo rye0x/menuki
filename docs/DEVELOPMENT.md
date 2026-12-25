@@ -18,7 +18,7 @@ cd menuki
 open -n build/Menuki.app --args --demo   # sample data, no Keychain, no network
 ```
 
-Demo mode shows three sample accounts (two Claude, one ChatGPT) and never reads logins or sends requests, so it can run next to an installed copy. Add `-menuBarStyle <name>` to start in a style, for example `-menuBarStyle rings`. Without `-n`, `open` brings an already running Menuki to the front and ignores the arguments.
+Demo mode shows three sample accounts (two Claude, one ChatGPT) and never reads logins or sends requests, so it can run next to an installed copy. Add `-menuBarStyle <name>` to start in a style, for example `-menuBarStyle rings`, or `--holiday christmas` or `--holiday new-year` to see that gift on any day. Without `-n`, `open` brings an already running Menuki to the front and ignores the arguments.
 
 Keep your daily copy in `/Applications` and develop with the demo, so two real copies never query your accounts at once.
 
@@ -67,10 +67,11 @@ Sources/
   Stats/          7-day stats, pricing, and the history file reader
   MenuBar/        menu bar styles and drawing
   Panel/          the panel that opens from the menu bar
+  Holidays/       the gift and greeting in Settings, every December 20 to 27 and January 1
   Settings/       the Settings window, one folder per page
   DesignSystem/   colors, themes, logos and shared views
   Shared/         formatting and links
-Resources/        bundled into the app: Info.plist, icon, provider logos, notification sounds
+Resources/        bundled into the app: Info.plist, icon, provider logos, notification sounds, holiday sprites and chime
 Tests/            Swift Testing suites and fixtures
 docs/             this guide, the roadmap, README images
 scripts/          build.sh, test.sh, the toolchain helper they share, showcase/ for the README demo, sounds/ for the notification sounds

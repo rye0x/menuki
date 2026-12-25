@@ -22,8 +22,11 @@ check_app() {
   for sound in Menuki Thock Crisp Woodblock; do
     [[ -f "$app/Contents/Resources/Sounds/$sound.wav" ]] || fail "$where: $sound sound missing"
   done
+  for file in bunny-christmas.png bunny-new-year.png gift-box.png gift-lid.png gift.wav; do
+    [[ -f "$app/Contents/Resources/Holidays/$file" ]] || fail "$where: Holidays/$file missing"
+  done
   codesign --verify --deep "$app" || fail "$where: signature doesn't verify"
-  echo "✔ $where: Menuki $version, signed, with icon, logos and sounds"
+  echo "✔ $where: Menuki $version, signed, with icon, logos, sounds and the holiday gift"
 }
 
 [[ -f "build/$DMG" ]] || fail "build/$DMG not found; run ./scripts/package.sh"

@@ -285,3 +285,23 @@ struct SoundLibraryTests {
         #expect(try library.add(from: try wav("Short.wav", seconds: 10, in: folder)) == "Short")
     }
 }
+
+@Suite("News about Menuki")
+struct AppNoticeTests {
+    @Test("Each version and each year's gift is announced once, and neither silences the other")
+    func oncePerEdition() throws {
+        let name = "menuki-notices-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(!AppNotice.update(to: "0.8.0").isPosted(in: defaults))
+        AppNotice.update(to: "0.8.0").markPosted(in: defaults)
+        #expect(AppNotice.update(to: "0.8.0").isPosted(in: defaults))
+        #expect(!AppNotice.update(to: "0.8.1").isPosted(in: defaults))
+        let christmas = instant("2026-12-25T12:00:00-05:00"), nextChristmas = instant("2027-12-25T12:00:00-05:00")
+        #expect(!AppNotice.gift(for: .christmas, on: christmas).isPosted(in: defaults))
+        AppNotice.gift(for: .christmas, on: christmas).markPosted(in: defaults)
+        #expect(AppNotice.gift(for: .christmas, on: christmas).isPosted(in: defaults))
+        #expect(!AppNotice.gift(for: .christmas, on: nextChristmas).isPosted(in: defaults))
+        #expect(AppNotice.update(to: "0.8.0").isPosted(in: defaults))
+    }
+}

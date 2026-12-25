@@ -14,7 +14,7 @@ Once a day, Menuki asks GitHub (`api.github.com`) for its latest release, so it 
 
 Menuki reads each tool's login where the tool keeps it, such as Claude Code's in your macOS Keychain or the `auth.json` files of Codex and Grok Build (formerly Cursor), each time it checks usage. It never copies, stores or sends them anywhere else.
 
-Claude Code and Codex logins expire after a while and are normally renewed when you open the tool. When Menuki finds one expired, it runs that tool in the background to renew it, so you don't have to: `claude auth status` (after `claude --version`, because it needs Claude Code 2.1.317 or later) or `codex app-server`. Neither starts a chat or uses any of your limits. The tool renews and saves its own login, exactly as when you open it; Menuki only reads the result. First Menuki checks that `api.anthropic.com` or `chatgpt.com` can be reached.
+Claude Code and Codex logins expire after a while and are normally renewed when you open the tool. When one has expired or is about to, Menuki runs that tool in the background to renew it, so you don't have to: `claude auth status` (after `claude --version`, because it needs Claude Code 2.1.317 or later) or `codex app-server`. Neither starts a chat or uses any of your limits. The tool renews and saves its own login, exactly as when you open it; Menuki only reads the result. First Menuki checks that `api.anthropic.com` or `chatgpt.com` can be reached.
 
 ## What Menuki saves, on your Mac only
 
@@ -34,7 +34,7 @@ The 7-day stats come from your tools' own history files on your Mac. Menuki adds
 
 ## Notifications stay on your Mac
 
-Usage alerts are local macOS notifications, worked out from the limits Menuki already checks. Nothing extra is sent anywhere.
+Usage alerts are local macOS notifications, worked out from the limits Menuki already checks. A new version of Menuki, and its holiday gifts, are announced the same way, once each. Nothing extra is sent anywhere.
 
 ## Removing everything
 

@@ -66,6 +66,6 @@ func fetchClaudeUsage(for account: AccountConfig) async throws -> FetchResult {
     request.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
     let (data, response) = try await URLSession.shared.data(for: request)
     return try usageResult(response, account: account) {
-        .success(plan: credentials.plan, windows: try parseClaudeWindows(data))
+        .success(plan: credentials.plan, windows: try parseClaudeWindows(data), loginExpiresAt: credentials.expiresAt)
     }
 }

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Synthesizes Menuki's own notification sounds into Resources/Sounds/.
+"""Synthesizes Menuki's own notification sounds into Resources/Sounds/, and the holiday gift's chime.
 
 Each sound is built from scratch, so it is original and MIT-licensed like the rest of Menuki:
 a short burst of noise for the attack, and a few decaying sine "modes" for the body, the way a
-struck object rings. Every sound is two hits, like a key going down and up, so it reads as a
+struck object rings. Every notification sound is two hits, like a key going down and up, so it reads as a
 notification, not a stray click.
 
     python3 scripts/sounds/make-sounds.py
@@ -114,6 +114,24 @@ def two_hits(first, second, gap):
     return out
 
 
+def bell(freq, seconds=0.5):
+    """A small music box note: a pure tone with two quiet, quickly fading overtones."""
+    return fit(
+        mode(freq, 0.13, 0.5, seconds),
+        mode(freq * 2.0, 0.05, 0.12, seconds),
+        mode(freq * 5.4, 0.012, 0.08, seconds),
+        seconds=seconds)
+
+
+def gift():
+    """The lid pops with a crisp tap, two notes rise with the jump, and the last lands with the bunny."""
+    out = np.zeros(int(RATE * 1.35))
+    for start, hit in [(0, 0.8 * crisp()), (0.16, 0.6 * bell(1046.5)), (0.34, 0.7 * bell(1318.5)), (0.84, bell(1568.0))]:
+        begin = int(RATE * start)
+        out[begin: begin + len(hit)] += hit[: len(out) - begin]
+    return out
+
+
 def fade_edges(signal):
     """A few milliseconds of fade in and out, so the file never starts or ends on a click."""
     edge = int(RATE * 0.002)
@@ -122,11 +140,11 @@ def fade_edges(signal):
     return signal
 
 
-def write(name, signal, peak_db=-3.0):
+def write(name, signal, peak_db=-3.0, folder=OUT):
     signal = fade_edges(signal - signal.mean())
     signal = signal / np.max(np.abs(signal)) * 10 ** (peak_db / 20)
-    OUT.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(OUT / f"{name}.wav"), "wb") as file:
+    folder.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(folder / f"{name}.wav"), "wb") as file:
         file.setnchannels(1)
         file.setsampwidth(2)
         file.setframerate(RATE)
@@ -137,3 +155,4 @@ def write(name, signal, peak_db=-3.0):
 write("Thock", two_hits(thock(), 0.7 * thock(1.12), 0.13))
 write("Crisp", two_hits(crisp(), 0.75 * crisp(1.08), 0.09))
 write("Woodblock", two_hits(woodblock(), 0.8 * woodblock(0.84), 0.15))
+write("gift", gift(), peak_db=-9.0, folder=OUT.parent / "Holidays")

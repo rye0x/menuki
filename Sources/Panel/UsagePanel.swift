@@ -7,11 +7,16 @@ struct UsagePanel: View {
     @Environment(\.openSettings) private var openSettings
     /// Account colors come from the theme, so the panel is rebuilt when it changes.
     @AppStorage(THEME_KEY) private var theme = Theme.menuki
+    @ObservedObject private var gift = HolidayGift.shared
     @State private var listHeight: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
+            if gift.unseen() != nil {
+                PanelDivider()
+                GiftRow { open(.accounts, showingGift: true) }
+            }
             if accounts.accounts.isEmpty {
                 PanelDivider()
                 notice("No accounts yet.") {
@@ -119,10 +124,8 @@ struct UsagePanel: View {
         _ = await (limits, history, update)
     }
 
-    private func open(_ page: SettingsPage) {
-        UserDefaults.standard.set(page.rawValue, forKey: SETTINGS_PAGE_KEY)
-        openSettings()
-        NSApp.activate(ignoringOtherApps: true)
+    private func open(_ page: SettingsPage, showingGift: Bool = false) {
+        openSettings(at: page, showingGift: showingGift)
     }
 }
 

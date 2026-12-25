@@ -1,10 +1,13 @@
+import Combine
 import UserNotifications
 
-/// Posts usage alerts as macOS notifications. The banner is silent and Menuki plays the sound itself,
+/// Posts usage alerts and news about Menuki as macOS notifications. The banner is silent and Menuki plays the sound itself,
 /// so any system sound can be chosen per account without bundling copies of them.
 @MainActor
 final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     static let shared = Notifier()
+    /// Sends the kind of a notice when it's clicked.
+    let clickedNotice = PassthroughSubject<AppNotice.Kind, Never>()
 
     /// Notifications need an app bundle; demo mode and the test runner never post.
     private var canPost: Bool { !Demo.isEnabled && Bundle.main.bundleIdentifier != nil }
@@ -35,6 +38,22 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
         }
         playSound(named: preferences.sound(for: account))
+    }
+
+    /// Posts a notice unless its edition was posted before, or notifications are off.
+    func post(_ notice: AppNotice) async {
+        guard NotificationPreferences.load().isEnabled, !notice.isPosted(), await requestPermission() else { return }
+        let content = UNMutableNotificationContent()
+        content.title = notice.title
+        content.body = notice.body
+        // The kind as identifier: a newer edition takes the older one's place, and a click knows what it's about.
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: notice.kind.rawValue, content: content, trigger: nil))
+        notice.markPosted()
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let kind = AppNotice.Kind(rawValue: response.notification.request.identifier) else { return }
+        await MainActor.run { clickedNotice.send(kind) }
     }
 
     /// Menuki lives in the menu bar and is often the active app, so banners show even then.
