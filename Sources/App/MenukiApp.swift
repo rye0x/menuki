@@ -17,6 +17,7 @@ struct MenukiApp: App {
         }
         AppearanceMode.current.apply()
         Notifier.shared.start()
+        startNotices()
         let accounts = AccountsStore()
         let usage = UsageStore(accounts: accounts)
         usage.startAutoRefresh()

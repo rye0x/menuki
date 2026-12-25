@@ -34,7 +34,7 @@ The 7-day stats come from your tools' own history files on your Mac. Menuki adds
 
 ## Notifications stay on your Mac
 
-Usage alerts are local macOS notifications, worked out from the limits Menuki already checks. Nothing extra is sent anywhere.
+Usage alerts are local macOS notifications, worked out from the limits Menuki already checks. A new version of Menuki, and its holiday gifts, are announced the same way, once each. Nothing extra is sent anywhere.
 
 ## Removing everything
 

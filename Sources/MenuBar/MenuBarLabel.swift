@@ -9,8 +9,19 @@ struct MenuBarLabel: View {
     /// Account colors come from the theme, so a new theme must redraw the image.
     let theme: Theme
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
+        // The label is the one view that is always there, so clicked notices are handled here.
+        label.onReceive(Notifier.shared.clickedNotice) { kind in
+            switch kind {
+            case .update: openSettings(at: .softwareUpdate)
+            case .gift: openSettings(at: .accounts, showingGift: true)
+            }
+        }
+    }
+
+    @ViewBuilder private var label: some View {
         if let light = renderImage(.light), let dark = renderImage(.dark) {
             Image(nsImage: menuBarImage(light: light, dark: dark)).accessibilityLabel(store.menuTitle(showing: metric))
         } else {

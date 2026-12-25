@@ -16,7 +16,7 @@ struct SoftwareUpdatePage: View {
                 }
             }
             SettingsCard {
-                SettingsRow(title: "Check for updates automatically", detail: "Once a day, from GitHub.") {
+                SettingsRow(title: "Check for updates automatically", detail: "Once a day, from GitHub, with a notification when there's one.") {
                     Toggle("Check for updates automatically", isOn: $checksAutomatically).toggleStyle(.switch).labelsHidden()
                 }
                 Divider()
