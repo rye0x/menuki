@@ -27,6 +27,8 @@ struct AccountState {
     /// The problem is a missing or expired login, which Settings → Accounts can fix.
     var isLoginProblem = false
     var nextFetchAllowed: Date = .distantPast
+    /// When the login ends, for the services that say so.
+    var loginExpiresAt: Date?
     /// The last check failed for a reason that passes by itself, so the next one needn't wait a full interval.
     var retriesEarly = false
     var rateLimitStreak = 0
@@ -44,14 +46,16 @@ struct AccountState {
 }
 
 enum FetchResult {
-    case success(plan: String?, windows: [UsageWindow])
+    case success(plan: String?, windows: [UsageWindow], loginExpiresAt: Date? = nil)
     case rateLimited(retryAfter: TimeInterval?)
-    case failure(String, isLoginProblem: Bool = false, isConnectionProblem: Bool = false)
+    case failure(String, isLoginProblem: Bool = false, passesByItself: Bool = false)
 }
 
 enum UsageError: LocalizedError {
     case notSignedIn(tool: String, folder: String)
     case tokenExpired(tool: String, folder: String)
+    /// One of the tool's own sessions is renewing the login, so nothing else can.
+    case loginInUse(tool: String)
     case noPlan(tool: String)
     case needsTool(String)
     case keychainDenied, http(Int), badResponse
@@ -60,6 +64,8 @@ enum UsageError: LocalizedError {
         switch self {
         case .notSignedIn(let tool, let folder): return "No \(tool) login in \(folder)."
         case .tokenExpired(let tool, let folder): return "Login expired. Open \(tool) for \(folder) once."
+        case .loginInUse(let tool):
+            return "An open \(tool) session is renewing this login. Trying again every minute. If this stays, send a message in that session."
         case .noPlan(let tool): return "No active \(tool) plan on this account."
         case .needsTool(let tool): return "Install or update \(tool)."
         case .keychainDenied: return "Keychain access was denied."
@@ -71,8 +77,14 @@ enum UsageError: LocalizedError {
     var isLoginProblem: Bool {
         switch self {
         case .notSignedIn, .tokenExpired, .needsTool: return true
-        case .noPlan, .keychainDenied, .http, .badResponse: return false
+        case .loginInUse, .noPlan, .keychainDenied, .http, .badResponse: return false
         }
+    }
+
+    /// Worth trying again within a minute, because it ends without the user doing anything in Menuki.
+    var passesByItself: Bool {
+        if case .loginInUse = self { return true }
+        return false
     }
 }
 

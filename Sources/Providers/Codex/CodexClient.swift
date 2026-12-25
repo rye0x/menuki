@@ -99,6 +99,6 @@ func fetchCodexUsage(for account: AccountConfig, renew: (AccountConfig) async th
     let (data, response) = try await URLSession.shared.data(for: request)
     return try usageResult(response, account: account) {
         let usage = try parseCodexUsage(data)
-        return .success(plan: usage.plan, windows: usage.windows)
+        return .success(plan: usage.plan, windows: usage.windows, loginExpiresAt: auth.expiresAt)
     }
 }

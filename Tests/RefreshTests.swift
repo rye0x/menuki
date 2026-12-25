@@ -89,6 +89,16 @@ struct AutoFetchDueTests {
         #expect(!isAutoFetchDue(state(checkedAgo: 600, nextAllowedIn: 300, retriesEarly: true), every: fiveMinutes, now: now))
     }
 
+    @Test("A login about to end gets one check in time to renew it, and one when it has ended", arguments: [
+        // (seconds since the last check, seconds until the login ends, due)
+        (60.0, 600.0, false), (60, 271, false), (60, 270, true), (60, 200, false), (120, 200, true), (60, 0, true), (60, -90, false),
+    ])
+    func loginEnding(checkedAgo: TimeInterval, endsIn: TimeInterval, isDue: Bool) {
+        var ending = state(checkedAgo: checkedAgo)
+        ending.loginExpiresAt = now.addingTimeInterval(endsIn)
+        #expect(isAutoFetchDue(ending, every: 900, now: now) == isDue)
+    }
+
     @Test("A login problem waits for the interval instead of retrying every minute")
     func loginProblem() {
         #expect(!isAutoFetchDue(state(checkedAgo: 90), every: fiveMinutes, now: now))

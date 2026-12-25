@@ -86,7 +86,7 @@ struct UsageResultTests {
     @Test("200 runs the success handler")
     func success() throws {
         let result = try usageResult(response(200), account: account) { .success(plan: "max", windows: []) }
-        guard case .success(let plan, let windows) = result else { Issue.record("Expected success, got \(result)"); return }
+        guard case .success(let plan, let windows, _) = result else { Issue.record("Expected success, got \(result)"); return }
         #expect(plan == "max")
         #expect(windows.isEmpty)
     }

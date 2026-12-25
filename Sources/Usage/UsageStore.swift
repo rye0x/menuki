@@ -83,9 +83,10 @@ final class UsageStore: ObservableObject {
         var state = states[account.id] ?? AccountState(loginID: account.loginID)
         state.checkedAt = .now
         switch result {
-        case .success(let plan, let windows):
+        case .success(let plan, let windows, let loginExpiresAt):
             Notifier.shared.post(usageAlerts(from: state.windows, to: windows, rules: NotificationPreferences.load().rules(for: account)), for: account)
-            state = AccountState(loginID: account.loginID, plan: plan, windows: windows, fetchedAt: .now, checkedAt: .now)
+            state = AccountState(loginID: account.loginID, plan: plan, windows: windows, fetchedAt: .now, checkedAt: .now,
+                                 loginExpiresAt: loginExpiresAt)
         case .rateLimited(let retryAfter):
             state.rateLimitStreak += 1
             let backoff = min(BASE_BACKOFF * pow(2, Double(state.rateLimitStreak - 1)), MAX_BACKOFF)
@@ -93,10 +94,10 @@ final class UsageStore: ObservableObject {
             state.problem = "Rate limited. Retrying at \(state.nextFetchAllowed.formatted(date: .omitted, time: .shortened))."
             state.isLoginProblem = false
             state.retriesEarly = true
-        case .failure(let message, let isLoginProblem, let isConnectionProblem):
+        case .failure(let message, let isLoginProblem, let passesByItself):
             state.problem = message
             state.isLoginProblem = isLoginProblem
-            state.retriesEarly = isConnectionProblem
+            state.retriesEarly = passesByItself
             state.nextFetchAllowed = .now.addingTimeInterval(MIN_FETCH_GAP)
         }
         states[account.id] = state
@@ -123,11 +124,14 @@ func isFetchDue(_ state: AccountState?, force: Bool, now: Date = .now) -> Bool {
 }
 
 /// Whether the background refresh should fetch an account now: once per interval, or as soon as its wait
-/// is over after a rate limit or a lost connection.
+/// is over after a rate limit or a lost connection. An account is also due once when its login is about to end,
+/// to renew it in time, and once when it has ended.
 func isAutoFetchDue(_ state: AccountState?, every interval: TimeInterval, now: Date = .now) -> Bool {
     guard let state, let checkedAt = state.checkedAt else { return true }
     guard now >= state.nextFetchAllowed else { return false }
-    return state.retriesEarly || now.timeIntervalSince(checkedAt) >= interval
+    if state.retriesEarly || now.timeIntervalSince(checkedAt) >= interval { return true }
+    guard let end = state.loginExpiresAt else { return false }
+    return [end.addingTimeInterval(-RENEWAL_LEAD), end].contains { checkedAt < $0 && $0 <= now }
 }
 
 func savedRefreshInterval(in defaults: UserDefaults = .standard) -> TimeInterval {

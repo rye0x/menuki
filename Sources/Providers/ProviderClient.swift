@@ -12,7 +12,7 @@ func fetchUsage(for account: AccountConfig) async -> FetchResult {
         }
     } catch {
         return .failure(error.localizedDescription, isLoginProblem: (error as? UsageError)?.isLoginProblem ?? false,
-                        isConnectionProblem: error is URLError)
+                        passesByItself: error is URLError || (error as? UsageError)?.passesByItself == true)
     }
 }
 

@@ -46,6 +46,39 @@ struct CurrentLoginTests {
                 == "Login expired. Open Claude Code for /tmp/claude-work once.")
     }
 
+    @Test("A login is renewed shortly before it ends, and no earlier", arguments: [(240.0, 1), (330, 0)])
+    func renewsEarly(secondsLeft: TimeInterval, renewals: Int) async throws {
+        let ending = Date.now.addingTimeInterval(secondsLeft)
+        let result = try await login(reading: [ending, valid])
+        #expect(result.renewals == renewals)
+        #expect(result.0 == (renewals == 0 ? ending : valid))
+    }
+
+    @Test("A login that still works is used when renewing it early fails")
+    func earlyFailure() async throws {
+        let ending = Date.now.addingTimeInterval(120)
+        #expect(try await login(reading: [ending, ending]).0 == ending)
+        #expect(try await login(reading: [ending]) { throw URLError(.notConnectedToInternet) }.0 == ending)
+    }
+
+    @Test("A login held by an open session is retried soon, even if the session lets go meanwhile", arguments: [false, true])
+    func heldBySession(letsGo: Bool) async throws {
+        let folder = try TempFolder()
+        let lock = folder.url.appendingPathComponent(".oauth_refresh.lock")
+        try FileManager.default.createDirectory(at: lock, withIntermediateDirectories: true)
+        let held = AccountConfig(name: "Work", menuLabel: "W", configDir: folder.url.path, accent: .lavender)
+        do {
+            _ = try await currentLogin(for: held, expiresAt: \FakeLogin.expiresAt,
+                                       renew: { _ in if letsGo { try FileManager.default.removeItem(at: lock) } },
+                                       read: { FakeLogin(expiresAt: .distantPast) })
+            Issue.record("Expected an error")
+        } catch let error as UsageError {
+            #expect(error.passesByItself)
+            #expect(!error.isLoginProblem)
+            #expect(error.localizedDescription.hasPrefix("An open Claude Code session is renewing this login."))
+        }
+    }
+
     @Test("Without a connection the problem is the connection, so it's retried soon")
     func offline() async {
         await #expect(throws: URLError.self) {
