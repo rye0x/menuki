@@ -16,7 +16,7 @@ enum Holiday: String, CaseIterable {
         }
     }
 
-    /// This year's gift, such as "christmas-2026". Each is announced and opened once.
+    /// This year's gift, such as "christmas-2026". Each is announced and comes up once.
     func edition(on date: Date, in timeZone: TimeZone = .current) -> String {
         "\(rawValue)-\(Self.gregorian(timeZone).component(.year, from: date))"
     }

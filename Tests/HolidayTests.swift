@@ -12,20 +12,20 @@ struct HolidayTests {
         #expect(Holiday.on(instant(date), in: try #require(TimeZone(identifier: "America/New_York"))) == holiday)
     }
 
-    @Test("An opened gift stays opened, and the next holiday brings a new one")
-    @MainActor func opensOnce() throws {
+    @Test("A gift comes up once, and the next holiday brings a new one")
+    @MainActor func seenOnce() throws {
         let name = "menuki-gift-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let gift = HolidayGift(defaults: defaults, arguments: [])
         let christmas = instant("2026-12-25T12:00:00-05:00")
-        #expect(gift.unopened(on: christmas) == .christmas)
-        gift.markOpened(on: christmas)
+        #expect(gift.unseen(on: christmas) == .christmas)
+        gift.markSeen(on: christmas)
         for gift in [gift, HolidayGift(defaults: defaults, arguments: [])] {
-            #expect(gift.unopened(on: christmas) == nil)
+            #expect(gift.unseen(on: christmas) == nil)
             #expect(gift.holiday(on: christmas) == .christmas)
-            #expect(gift.unopened(on: instant("2027-01-01T12:00:00-05:00")) == .newYear)
-            #expect(gift.unopened(on: instant("2027-12-25T12:00:00-05:00")) == .christmas)
+            #expect(gift.unseen(on: instant("2027-01-01T12:00:00-05:00")) == .newYear)
+            #expect(gift.unseen(on: instant("2027-12-25T12:00:00-05:00")) == .christmas)
         }
     }
 
@@ -36,10 +36,10 @@ struct HolidayTests {
         defer { defaults.removePersistentDomain(forName: name) }
         let gift = HolidayGift(defaults: defaults, arguments: ["Menuki", "--holiday", holiday.rawValue])
         let ordinaryDay = instant("2026-06-10T12:00:00-04:00")
-        #expect(gift.unopened(on: ordinaryDay) == holiday)
-        gift.markOpened(on: ordinaryDay)
-        #expect(gift.unopened(on: ordinaryDay) == nil)
-        #expect(defaults.string(forKey: OPENED_GIFT_KEY) == nil)
+        #expect(gift.unseen(on: ordinaryDay) == holiday)
+        gift.markSeen(on: ordinaryDay)
+        #expect(gift.unseen(on: ordinaryDay) == nil)
+        #expect(defaults.string(forKey: SEEN_GIFT_KEY) == nil)
     }
 
     @Test("Every holiday has its own costume", arguments: Holiday.allCases)

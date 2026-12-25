@@ -43,7 +43,7 @@ func startNotices() {
         while !Task.isCancelled {
             await UpdateChecker.shared.checkIfDue()
             let update = UpdateChecker.shared.newerRelease.map { AppNotice.update(to: $0.version) }
-            let gift = HolidayGift.shared.unopened().map { AppNotice.gift(for: $0) }
+            let gift = HolidayGift.shared.unseen().map { AppNotice.gift(for: $0) }
             for notice in [update, gift].compactMap({ $0 }) {
                 await Notifier.shared.post(notice)
             }

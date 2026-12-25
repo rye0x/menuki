@@ -88,7 +88,8 @@ struct SettingsView: View {
     private var greeting: some View {
         ZStack {
             if gift.isShown, let holiday = gift.holiday() {
-                HolidayGreeting(holiday: holiday, onOpen: { gift.markOpened() }, onClose: { gift.isShown = false })
+                HolidayGreeting(holiday: holiday) { gift.isShown = false }
+                    .onAppear { gift.markSeen() }
                     .ignoresSafeArea()
                     .transition(.opacity)
             }
@@ -129,10 +130,10 @@ struct SettingsView: View {
 }
 
 extension OpenSettingsAction {
-    /// Brings Settings to the front at `page`, with or without the holiday gift over it.
+    /// Brings Settings to the front at `page`. A holiday gift not seen yet comes up over it by itself.
     @MainActor
     func callAsFunction(at page: SettingsPage, showingGift: Bool = false) {
-        HolidayGift.shared.isShown = showingGift
+        HolidayGift.shared.isShown = showingGift || HolidayGift.shared.unseen() != nil
         UserDefaults.standard.set(page.rawValue, forKey: SETTINGS_PAGE_KEY)
         self()
         NSApp.activate(ignoringOtherApps: true)

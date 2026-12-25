@@ -3,7 +3,6 @@ import SwiftUI
 /// The gift, on a frosted card floating in front of Settings. Opening it lets out the bunny, who bows and says thank you.
 struct HolidayGreeting: View {
     let holiday: Holiday
-    let onOpen: () -> Void
     let onClose: () -> Void
     /// Kept, because a sound that nothing holds on to stops playing.
     private static let CHIME = Bundle.main.url(forResource: "gift", withExtension: "wav", subdirectory: "Holidays")
@@ -68,7 +67,6 @@ struct HolidayGreeting: View {
 
     private func open() {
         withAnimation(.easeOut(duration: 0.25)) { openedAt = .now }
-        onOpen()
         Self.CHIME?.play()
         Task {
             try? await Task.sleep(for: .seconds(GiftOpening.DURATION))

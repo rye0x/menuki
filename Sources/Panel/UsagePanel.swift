@@ -13,7 +13,7 @@ struct UsagePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            if gift.unopened() != nil {
+            if gift.unseen() != nil {
                 PanelDivider()
                 GiftRow { open(.accounts, showingGift: true) }
             }
